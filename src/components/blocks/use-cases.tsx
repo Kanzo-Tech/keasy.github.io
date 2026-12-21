@@ -23,17 +23,21 @@ interface Sector {
   title: string;
   question: string;
   art: Art;
+  /** The sector's data story, once it exists; until then the card is the question alone. */
+  story?: string;
   /** The art's ground and ink, one chart colour each, so both follow the theme. */
   tint: string;
   ink: string;
 }
 
-// One data story per sector is coming; until then, each card is the question it will answer.
+// One data story per sector: a card links to its story once it exists, and until then is the
+// question the story will answer.
 const sectors: Sector[] = [
   {
     icon: House,
     title: "Housing",
     question: "How many homes stand empty in a city short of housing?",
+    story: "stories/housing",
     art: "bars",
     tint: "bg-chart-8/12",
     ink: "fill-chart-8",
@@ -197,13 +201,13 @@ export const UseCases = () => {
   );
 };
 
-function SectorCard({ sector: { icon: Icon, title, question, art, tint, ink }, seed }: { sector: Sector; seed: number }) {
-  return (
+function SectorCard({ sector: { icon: Icon, title, question, story, art, tint, ink }, seed }: { sector: Sector; seed: number }) {
+  const card = (
     <article className="bg-card flex h-80 w-68 flex-col overflow-hidden rounded-box border">
       <div className={`relative h-32 shrink-0 ${tint}`}>
         <span className="bg-background text-primary absolute top-3.5 left-3.5 z-10 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-xs">
           <span className="bg-primary size-1.5 rounded-full" />
-          Data story · soon
+          {story ? "Read the data story" : "Data story · soon"}
         </span>
         <svg
           aria-hidden
@@ -225,5 +229,11 @@ function SectorCard({ sector: { icon: Icon, title, question, art, tint, ink }, s
         </p>
       </div>
     </article>
+  );
+  if (!story) return card;
+  return (
+    <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${story}`} className="block rounded-box transition-shadow hover:shadow-md">
+      {card}
+    </a>
   );
 }

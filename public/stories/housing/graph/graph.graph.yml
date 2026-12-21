@@ -1,0 +1,12 @@
+name: graph
+vertices:
+  - Municipality.vertex.yml
+  - Province.vertex.yml
+edges:
+  - Municipality_containedInPlace_Province.edge.yml
+version: gar/v1
+extra_info:
+  - key: mapping
+    value: mapping.ttl
+  - key: shapes
+    value: shapes.shex
