@@ -20,5 +20,11 @@ export default defineConfig({
     build: {
       assetsInlineLimit: (file) => (file.endsWith(".worker.js") ? false : undefined),
     },
+    // In development Vite pre-bundles dependencies into node_modules/.vite/deps, which moves
+    // @kanzo-tech/mosaic away from the worker/ folder its `new URL("../worker/…", import.meta.url)`
+    // names. Served from its own folder, the URL resolves as it does in the build.
+    optimizeDeps: {
+      exclude: ["@kanzo-tech/mosaic", "@duckdb/duckdb-wasm"],
+    },
   },
 });
