@@ -19,6 +19,12 @@ import { SourceNote, type Source } from "./source-note";
 import { StoryEngine, StoryStep } from "./story-engine";
 import { HousingGraph } from "./story-graph";
 import { Read } from "./story-read";
+import SHAPES from "../../../public/stories/housing/graph/shapes.shex?raw";
+
+import MAPPING from "@/content/stories/housing/mapping.fossil?raw";
+
+// MAPPING is the program keasy ran, copied from keasy's infra/dev/examples/housing/mapping.fossil;
+// SHAPES is what it read, as the graph itself carries it (graph.graph.yml's extra_info).
 
 // The housing story: five steps from Spain to one city, each read from the graph keasy built out of
 // the INE's own tables (`infra/dev/examples/housing` in keasy).
@@ -100,6 +106,16 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
 
 const asset = (path: string) => `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${path}`;
 
+/** A program the graph was built from, folded under the video as the steps fold their asks. */
+function Program({ label, source }: { label: string; source: string }) {
+  return (
+    <details className="text-xs">
+      <summary className="text-muted-foreground hover:text-foreground cursor-pointer select-none">{label}</summary>
+      <pre className="bg-muted text-foreground mt-2 overflow-x-auto rounded-md p-3 text-[11px] leading-snug">{source}</pre>
+    </details>
+  );
+}
+
 /**
  * The graph this page reads, made in keasy on camera: the housing example's mapping, run in the
  * browser, and opened in Discover. Recorded by keasy's `make demo DEMO=housing-build`
@@ -110,8 +126,9 @@ function HowItWasBuilt() {
     <section className="flex flex-col gap-4 border-t pt-10">
       <h2 className="font-display text-2xl tracking-tight md:text-3xl">How it was built</h2>
       <p className="text-muted-foreground max-w-2xl leading-relaxed">
-        The graph above is the one keasy builds from the INE&apos;s three tables and one mapping. Here it is made in
-        keasy: the mapping run in the browser, and the graph opened to explore.
+        The graph above is the one keasy builds from the INE&apos;s three tables and one fossil mapping. Here it is
+        made in keasy: the mapping in the editor, run in the browser, and the graph opened to explore. The mapping
+        and the shapes are below, as keasy read them.
       </p>
       <video
         className="w-full rounded-lg border"
@@ -121,6 +138,8 @@ function HowItWasBuilt() {
         preload="none"
         src={asset("videos/housing-build/light.mp4")}
       />
+      <Program label="The mapping keasy ran (fossil)" source={MAPPING} />
+      <Program label="The shapes it maps onto (ShEx), as the graph carries them" source={SHAPES} />
       <p className="text-muted-foreground text-xs">
         Recorded by keasy&apos;s own end-to-end demos:{" "}
         <a
