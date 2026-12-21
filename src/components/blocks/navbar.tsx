@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 
-import { ChevronRight, Github } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { SiGithub } from "react-icons/si";
 
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -124,7 +125,7 @@ export const Navbar = () => {
             href={GITHUB_URL}
             className="text-muted-foreground hover:text-foreground transition-colors"
           >
-            <Github className="size-4" />
+            <SiGithub className="size-4" />
             <span className="sr-only">GitHub</span>
           </a>
 
