@@ -1,0 +1,44 @@
+type: Municipality
+chunk_size: 1048576
+prefix: vertex/Municipality/
+property_groups:
+  - prefix: properties/
+    file_type: parquet
+    properties:
+      - name: subject
+        data_type: string
+        is_primary: true
+        is_nullable: false
+      - name: code
+        data_type: string
+        is_primary: false
+        is_nullable: true
+      - name: dwellings
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: ineAsterisk
+        data_type: bool
+        is_primary: false
+        is_nullable: true
+      - name: occasional
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: rentIndex
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: touristDwellings
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: vacant
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: name
+        data_type: string
+        is_primary: false
+        is_nullable: true
+version: gar/v1

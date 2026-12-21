@@ -1,4 +1,0 @@
-file,url,table,what,reference,retrieved,sha256
-census-2021-dwellings.json,https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/59531?nult=1&tip=AM,INE 59531,"Censo 2021: viviendas totales, vacías y de uso esporádico, por consumo eléctrico; total, comunidades, provincias y municipios",2021-01-01,2026-12-21,257e77982c106b7e12ca8c643c708d726bd25fc433e1df4f3183e8eac3ab6168
-rent-index-municipalities.json,https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/59060?nult=12&tip=AM,INE 59060,"Índice de Precios de Vivienda en Alquiler, municipios de más de 10.000 habitantes, base 2015 = 100",2013-2024,2026-12-21,2229fe811e7e39c02f39f25aef9102ca3ea9bc95b64b10cdb524871e38aa22a1
-tourist-dwellings-2026-05.xlsx,https://www.ine.es/experimental/viv_turistica/exp_viv_turistica_tabla5_MAY2026.xlsx,INE VTE tabla 5,"Viviendas turísticas y plazas por distrito y sección censal (estadística experimental)",2026-05,2026-12-21,51d62fa14fb78d936c082bd9c8646f461064d0b467d0cd2f360faea96e949cfb

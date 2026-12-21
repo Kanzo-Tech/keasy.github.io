@@ -1,86 +1,89 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { MosaicProvider } from "@kanzo-tech/analytics";
+import { attach, type Graph } from "@kanzo-tech/graphar";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
- * The story's one engine: DuckDB-WASM in the reader's browser, with the story's Parquet files read
- * from this site and the views its steps chart. Every figure on the page is a query over these, so
- * a number is never typed into the page: it is read, from the tables `data/stories/<id>/build.sql`
- * wrote from the INE's own files.
+ * The story's one engine and its one graph: DuckDB-WASM in the reader's browser, with the GraphAr
+ * graph keasy wrote for the story attached to it, as keasy's Discover attaches a graph. Every figure
+ * on the page is a query over that graph, so a number is never typed into the page: it is read, from
+ * the graph keasy built out of the INE's own files (`infra/dev/examples/<story>` in keasy).
  *
- * `statements` are plain SQL so that the page can show each one beside the chart that reads it.
+ * The graph is the files under `public/stories/<story>/graph/`, as keasy exported them; nothing on
+ * this site rewrites them.
  */
-export interface StoryTable {
-  name: string;
-  /** The Parquet file under `public/`, without the base path. */
-  file: string;
+interface Attached {
+  readonly engine: Engine;
+  readonly graph: Graph;
 }
 
-const EngineContext = createContext<Engine | null>(null);
+const StoryContext = createContext<Attached | null>(null);
+
+/** The story's engine and graph, for a part that reads the graph itself: the canvas. */
+export function useStory(): Attached {
+  const attached = useContext(StoryContext);
+  if (!attached) throw new Error("useStory must be inside a StoryEngine.");
+  return attached;
+}
 
 /**
- * One step of a story: its own Mosaic selection over the story's one engine. A clause names its
- * column, not its table, so one selection over steps that read different tables would put a
- * province's filter on the cities; a step is the unit of "everything filters together".
+ * One step of a story: its own Mosaic selection over the story's one graph. A step is the unit of
+ * "everything filters together": a pick in step 2 narrows step 2's figures and not the reader's
+ * place in step 4. Across a step's charts and its canvas, a clause on one type reaches another by
+ * the graph's edges, which is why the provider is handed the graph.
  */
 export function StoryStep({ children }: { children: ReactNode }) {
-  const e = useContext(EngineContext);
-  if (!e) throw new Error("StoryStep must be inside a StoryEngine.");
-  return <MosaicProvider engine={e}>{children}</MosaicProvider>;
+  const { engine: e, graph } = useStory();
+  return (
+    <MosaicProvider engine={e} graph={graph}>
+      {children}
+    </MosaicProvider>
+  );
 }
 
-let booting: Promise<Engine> | null = null;
+let attaching: Promise<Attached> | null = null;
 
-function boot(tables: StoryTable[], statements: string[]): Promise<Engine> {
-  booting ??= (async () => {
+function boot(story: string): Promise<Attached> {
+  attaching ??= (async () => {
     const e = await engine();
-    const signal = new AbortController().signal;
+    // Origin-qualified: DuckDB-WASM resolves a root-relative path in its own filesystem.
     const base = new URL(import.meta.env.BASE_URL.replace(/\/?$/, "/"), location.href);
-    for (const t of tables) {
-      const url = new URL(t.file.replace(/^\//, ""), base).href;
-      await e.query(`CREATE OR REPLACE TABLE ${t.name} AS FROM read_parquet('${url}')`, { signal });
-    }
-    for (const s of statements) await e.query(s, { signal });
-    return e;
+    const url = new URL(`stories/${story}/graph`, base).href;
+    const graph = await attach(e, story, (paths) => paths.map((p) => `${url}/${p}`), {
+      entry: "graph.graph.yml",
+    });
+    return { engine: e, graph };
   })();
-  return booting;
+  // A failed attach is forgotten, so a reload of the island tries again.
+  attaching.catch(() => {
+    attaching = null;
+  });
+  return attaching;
 }
 
-export function StoryEngine({
-  tables,
-  statements,
-  children,
-}: {
-  tables: StoryTable[];
-  statements: string[];
-  children: ReactNode;
-}) {
-  const [booted, setBooted] = useState<Engine | null>(null);
+export function StoryEngine({ story, children }: { story: string; children: ReactNode }) {
+  const [attached, setAttached] = useState<Attached | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    boot(tables, statements).then(
-      (e) => live && setBooted(e),
-      (error: unknown) => live && setFailed(String(error)),
+    boot(story).then(
+      (a) => live && setAttached(a),
+      (error: unknown) => live && setFailed(error instanceof Error ? error.message : String(error)),
     );
     return () => {
       live = false;
     };
-  }, [tables, statements]);
+  }, [story]);
 
   if (failed)
-    return (
-      <p className="text-destructive text-sm">
-        The data did not load in this browser: {failed}
-      </p>
-    );
-  if (!booted)
+    return <p className="text-destructive text-sm">The graph did not load in this browser: {failed}</p>;
+  if (!attached)
     return (
       <p className="text-muted-foreground text-sm" aria-live="polite">
-        Loading the INE's tables into your browser…
+        Loading keasy's graph into your browser…
       </p>
     );
-  return <EngineContext.Provider value={booted}>{children}</EngineContext.Provider>;
+  return <StoryContext.Provider value={attached}>{children}</StoryContext.Provider>;
 }
