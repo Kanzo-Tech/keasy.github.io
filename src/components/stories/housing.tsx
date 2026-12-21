@@ -18,6 +18,7 @@ import { StatLabel, StatRoot } from "@kanzo-tech/ui";
 import { SourceNote, type Source } from "./source-note";
 import { StoryEngine, StoryStep } from "./story-engine";
 import { HousingGraph } from "./story-graph";
+import { Read } from "./story-read";
 
 // The housing story: five steps from Spain to one city, each read from the graph keasy built out of
 // the INE's own tables (`infra/dev/examples/housing` in keasy).
@@ -94,6 +95,100 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
       <StatLabel>{label}</StatLabel>
       {children}
     </StatRoot>
+  );
+}
+
+const RENT_ROSE: Pattern = [{ as: "town", type: "Municipality", where: "rentIndex >= 130" }];
+const ONE_PROVINCE = (name: string): Pattern => [{ as: "province", type: "Province", where: `name = '${name}'` }];
+const ONE_CITY = (name: string): Pattern => [{ as: "town", type: "Municipality", where: `name = '${name}'` }];
+const perFlat = (as: string) => sql`sum(${field(as, "vacant")}) / sum(${field(as, "touristDwellings")})`;
+const times = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 0 });
+
+/**
+ * The two blocks the story ends on, kept apart on purpose. *What the data say* has no adjective
+ * and every sentence rests on a figure from the steps above, read again from the graph. *What we
+ * think* is signed: it is Kanzo's position, and quotes only figures the page already shows.
+ */
+function Conclusions() {
+  return (
+    <StoryStep>
+      <section className="flex flex-col gap-6 border-t pt-10">
+        <h2 className="font-display text-2xl tracking-tight md:text-3xl">What the data say</h2>
+        <ol className="text-muted-foreground flex max-w-2xl list-decimal flex-col gap-4 ps-5 leading-relaxed">
+          <li>
+            <span className="text-foreground font-medium">Spain is not short of homes: it has them somewhere else.</span>{" "}
+            <Read format={whole} relation={PROVINCES} value={sum("province.vacant")} /> homes stand empty,{" "}
+            <Read format={pct} relation={PROVINCES} value={share("province")} /> of all of them. But Ourense has{" "}
+            <Read format={pct} relation={ONE_PROVINCE("Ourense")} value={share("province")} /> of its homes empty, and Madrid{" "}
+            <Read format={pct} relation={ONE_PROVINCE("Madrid")} value={share("province")} />.
+          </li>
+          <li>
+            <span className="text-foreground font-medium">Where homes are short, homes still stand empty.</span> In the{" "}
+            <Read format={whole} relation={RENT_ROSE} value={count()} /> towns where rent has risen 30% or more since 2015,{" "}
+            <Read format={whole} relation={RENT_ROSE} value={sum("town.vacant")} /> homes are empty:{" "}
+            <Read format={pct} relation={RENT_ROSE} value={share("town")} /> of their homes.
+          </li>
+          <li>
+            <span className="text-foreground font-medium">In the big cities, empty homes far outnumber tourist flats.</span> The{" "}
+            <Read format={whole} relation={BIG_CITIES} value={count()} /> cities of over 150,000 homes have{" "}
+            <Read format={whole} relation={BIG_CITIES} value={sum("town.vacant")} /> empty homes and{" "}
+            <Read format={whole} relation={BIG_CITIES} value={sum("town.touristDwellings")} /> tourist flats,{" "}
+            <Read format={times} relation={BIG_CITIES} value={perFlat("town")} /> for each one. In Barcelona it is{" "}
+            <Read format={times} relation={ONE_CITY("Barcelona")} value={perFlat("town")} />; in Málaga,{" "}
+            <Read format={times} relation={ONE_CITY("Málaga")} value={perFlat("town")} />.
+          </li>
+          <li>
+            <span className="text-foreground font-medium">“Empty” does not mean “available”.</span> The census reads the
+            electricity meter, so a ruin, an inheritance not yet shared out and a flat kept shut while its owner waits
+            all count the same. Nobody knows today how many of these homes could be lived in tomorrow.
+          </li>
+        </ol>
+
+        <h2 className="font-display mt-6 text-2xl tracking-tight md:text-3xl">What we think</h2>
+        <div className="text-muted-foreground flex max-w-2xl flex-col gap-4 leading-relaxed">
+          <p>
+            A home is a right before it is an asset. The data on this page say that Spain&apos;s problem is not a lack of
+            homes, but a lack of them where people live and work, and that even there thousands stand shut. In the
+            most stretched cities, behind every tourist flat stand several empty homes. Public debate looks mostly at
+            the first; the data ask us to look at the second too.
+          </p>
+          <p>We propose four things.</p>
+          <ol className="flex list-decimal flex-col gap-4 ps-5">
+            <li>
+              <span className="text-foreground font-medium">Know what the empty homes are.</span> A public register of
+              empty homes in stretched housing markets, with the reason for each: for sale, under works, in probate or
+              simply shut. Without it, every policy on empty homes legislates blind.
+            </li>
+            <li>
+              <span className="text-foreground font-medium">Make a shut home in a city without homes cost.</span> Since{" "}
+              <a
+                className="underline underline-offset-2 hover:text-foreground"
+                href="https://www.boe.es/buscar/act.php?id=BOE-A-2023-12203"
+                rel="noreferrer"
+                target="_blank"
+              >
+                Law 12/2023
+              </a>
+              , town councils may add up to 50% to the property tax of a home empty for over two years, up to 100%
+              after three, and up to 50 points more for an owner with several empty homes in the town. It reaches only
+              owners of four homes or more, and a council may choose not to use it. Councils in stretched markets should
+              use it, the money should go to public housing, and the threshold should come down.
+            </li>
+            <li>
+              <span className="text-foreground font-medium">Bring them back as affordable rent.</span> Public programmes
+              that refurbish empty homes and let them at capped rents, with guarantees for the owner, starting with the
+              large holders.
+            </li>
+            <li>
+              <span className="text-foreground font-medium">Public, traceable data.</span> Anyone should be able to check
+              every figure in the debate, as on this page. Housing policy is argued with estimates from interested
+              parties; it should be argued with data that can be checked.
+            </li>
+          </ol>
+          <p className="text-sm">— Kanzo</p>
+        </div>
+      </section>
+    </StoryStep>
   );
 }
 
@@ -236,6 +331,8 @@ export function HousingStory() {
             story={STORY}
           />
         </Step>
+
+        <Conclusions />
       </div>
     </StoryEngine>
   );
