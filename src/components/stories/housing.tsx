@@ -329,7 +329,7 @@ export function HousingStory() {
             Every town of over 10,000 people: how much its rent has risen since 2015, against the share
             of its homes that stand empty. Drag over the chart to select towns; the figures follow.
           </p>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Figure label="Towns selected">
               <ChartStat format={whole} relation={RENT_TOWNS} value={count()} />
             </Figure>
@@ -338,6 +338,9 @@ export function HousingStory() {
             </Figure>
             <Figure label="Share of their homes">
               <ChartStat format={pct} relation={RENT_TOWNS} value={share("town")} />
+            </Figure>
+            <Figure label="Used only now and then, apart">
+              <ChartStat format={whole} relation={RENT_TOWNS} value={sum("town.occasional")} />
             </Figure>
           </div>
           <ChartRoot height={380} relation={RENT_TOWNS}>
@@ -350,7 +353,7 @@ export function HousingStory() {
           </ChartRoot>
           <SourceNote
             ask={ASKS.rentTowns}
-            note="The Basque Country and Navarre have no rent index: the INE builds it from the state income tax, which they do not collect."
+            note="The Basque Country and Navarre have no rent index: the INE builds it from the state income tax, which they do not collect. Second homes are mostly counted apart, as used only now and then (an intermittent meter); one barely ever visited may still read as empty, and the census cannot tell them apart."
             sources={[CENSUS, RENT]}
             story={STORY}
           />
