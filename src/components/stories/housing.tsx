@@ -98,6 +98,45 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const asset = (path: string) => `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${path}`;
+
+/**
+ * The graph this page reads, made in keasy on camera: the housing example's mapping, run in the
+ * browser, and opened in Discover. Recorded by keasy's `make demo DEMO=housing-build`
+ * (e2e/demos/housing-build.demo.ts), light only for now; loaded only when the reader plays it.
+ */
+function HowItWasBuilt() {
+  return (
+    <section className="flex flex-col gap-4 border-t pt-10">
+      <h2 className="font-display text-2xl tracking-tight md:text-3xl">How it was built</h2>
+      <p className="text-muted-foreground max-w-2xl leading-relaxed">
+        The graph above is the one keasy builds from the INE&apos;s three tables and one mapping. Here it is made in
+        keasy: the mapping run in the browser, and the graph opened to explore.
+      </p>
+      <video
+        className="w-full rounded-lg border"
+        controls
+        playsInline
+        poster={asset("videos/housing-build/poster-light.webp")}
+        preload="none"
+        src={asset("videos/housing-build/light.mp4")}
+      />
+      <p className="text-muted-foreground text-xs">
+        Recorded by keasy&apos;s own end-to-end demos:{" "}
+        <a
+          className="underline underline-offset-2 hover:text-foreground"
+          href="https://github.com/Kanzo-Tech/keasy/blob/main/e2e/demos/housing-build.demo.ts"
+          rel="noreferrer"
+          target="_blank"
+        >
+          housing-build.demo.ts
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
 const RENT_ROSE: Pattern = [{ as: "town", type: "Municipality", where: "rentIndex >= 130" }];
 const ONE_PROVINCE = (name: string): Pattern => [{ as: "province", type: "Province", where: `name = '${name}'` }];
 const ONE_CITY = (name: string): Pattern => [{ as: "town", type: "Municipality", where: `name = '${name}'` }];
@@ -331,6 +370,8 @@ export function HousingStory() {
             story={STORY}
           />
         </Step>
+
+        <HowItWasBuilt />
 
         <Conclusions />
       </div>
