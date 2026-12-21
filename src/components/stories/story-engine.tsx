@@ -42,6 +42,27 @@ export function StoryStep({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Each file of the graph, fetched whole and lent to the engine under its own name. Handing DuckDB
+ * the URLs lets it read by range, and GitHub Pages, which serves this site, compresses every file it
+ * serves and applies a `Range` to the compressed bytes: the browser cannot inflate a slice of a gzip
+ * stream, so the first YAML read was cut mid-line ("expected ':' after a mapping key"). A whole
+ * `fetch` is inflated by the browser. The story's graph is a few hundred kilobytes, so reading it
+ * whole costs nothing a range would save. What would reverse it: a host that serves the files
+ * uncompressed, or a graph large enough that whole reads cost more than the host's compression saves.
+ */
+async function lend(e: Engine, story: string, url: string, paths: readonly string[]): Promise<string[]> {
+  return Promise.all(
+    paths.map(async (path) => {
+      const name = `${story}/${path}`;
+      const response = await fetch(`${url}/${path}`);
+      if (!response.ok) throw new Error(`${path}: ${response.status} ${response.statusText}`);
+      await e.registerFileBuffer(name, new Uint8Array(await response.arrayBuffer()));
+      return name;
+    }),
+  );
+}
+
 let attaching: Promise<Attached> | null = null;
 
 function boot(story: string): Promise<Attached> {
@@ -50,7 +71,7 @@ function boot(story: string): Promise<Attached> {
     // Origin-qualified: DuckDB-WASM resolves a root-relative path in its own filesystem.
     const base = new URL(import.meta.env.BASE_URL.replace(/\/?$/, "/"), location.href);
     const url = new URL(`stories/${story}/graph`, base).href;
-    const graph = await attach(e, story, (paths) => paths.map((p) => `${url}/${p}`), {
+    const graph = await attach(e, story, (paths) => lend(e, story, url, paths), {
       entry: "graph.graph.yml",
     });
     return { engine: e, graph };
