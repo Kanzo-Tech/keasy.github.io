@@ -146,3 +146,8 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* The data stories draw with @kanzo-tech/ui and @kanzo-tech/analytics: their utilities exist only
+   if Tailwind scans their builds. The tokens are already the theme's, imported above. */
+@source "../../node_modules/@kanzo-tech/ui/dist/**/*.js";
+@source "../../node_modules/@kanzo-tech/analytics/dist/**/*.js";

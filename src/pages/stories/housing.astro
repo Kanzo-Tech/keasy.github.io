@@ -1,0 +1,26 @@
+---
+import { Background } from '@/components/background';
+import { HousingStory } from '@/components/stories/housing';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+
+const title = 'How many homes stand empty in a city short of housing?';
+const description =
+  "A data story on Spain's empty homes, rents and tourist flats, from the INE's own tables, computed live in your browser.";
+---
+
+<DefaultLayout title={`${title} | Keasy`} description={description}>
+  <Background>
+    <article class="container max-w-4xl py-28 lg:pt-44 lg:pb-32">
+      <p class="text-muted-foreground text-sm">Data story · Housing</p>
+      <h1 class="font-display mt-4 text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
+      <p class="text-muted-foreground mt-6 max-w-2xl text-lg leading-snug">
+        Three tables from Spain's statistics office, joined by the town's code: the census of empty
+        homes, the rent index and the count of tourist flats. Every figure below is computed in your
+        browser from those tables, and every chart says where its numbers come from.
+      </p>
+      <div class="mt-16">
+        <HousingStory client:only="react" />
+      </div>
+    </article>
+  </Background>
+</DefaultLayout>

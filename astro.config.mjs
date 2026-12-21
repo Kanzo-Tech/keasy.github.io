@@ -14,5 +14,11 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // @kanzo-tech/mosaic starts DuckDB through a small worker wrapper that refuses a script from
+    // another origin. Vite inlines assets under 4 kB as data: URLs, whose origin is not the page's,
+    // so the wrapper would refuse to start: it has to be served as a file.
+    build: {
+      assetsInlineLimit: (file) => (file.endsWith(".worker.js") ? false : undefined),
+    },
   },
 });
