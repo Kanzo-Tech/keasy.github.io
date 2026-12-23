@@ -7,7 +7,12 @@ import { DEFAULT_LOCALE, LOCALES, localized, type Locale } from "@/i18n/ui";
 // `lang` is the page's language; `path` is the page in either language, unprefixed
 // (`/stories/housing/`), given only by a page that exists in both: it draws the switch and the
 // hreflang alternates. A page without it is in one language and offers no other.
-const { title, description, path } = Astro.props as { title: string; description: string; path?: string };
+// An MDX page hands its layout the frontmatter as `frontmatter`; an Astro page passes props directly.
+const { title, description, path } = (Astro.props.frontmatter ?? Astro.props) as {
+  title: string;
+  description: string;
+  path?: string;
+};
 const lang = (Astro.currentLocale ?? DEFAULT_LOCALE) as Locale;
 ---
 
