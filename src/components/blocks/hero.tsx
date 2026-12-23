@@ -3,12 +3,43 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Maximize2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { DEMOS, startOf, type Demo } from "@/content/demos";
+import { demosIn, startOf, type Demo } from "@/content/demos";
 import { useTheme, type Theme } from "@/hooks/use-theme";
+import { DEFAULT_LOCALE, localized, type Locale } from "@/i18n/ui";
 import { url } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
-export const Hero = () => {
+const COPY = {
+  en: {
+    badge: "Visual data exploration, with AI",
+    title: "See your data. Ask it anything.",
+    lead: "Connect it where it lives. Every column a chart, every click a filter, every question a query you can see.",
+    demo: "Book a demo",
+    more: "See what it can do",
+    tabs: "Product demos",
+    full: "Watch full screen",
+    video: (label: string) => `${label} demo`,
+    chapters: "Chapters",
+    chapter: (n: number, text: string) => `Chapter ${n}: ${text}`,
+  },
+  es: {
+    badge: "Exploración visual de datos, con IA",
+    title: "Mira tus datos. Pregúntales lo que quieras.",
+    lead: "Conéctalos donde estén. Cada columna, un gráfico; cada clic, un filtro; cada pregunta, una consulta que puedes ver.",
+    demo: "Pide una demo",
+    more: "Mira lo que hace",
+    tabs: "Demos del producto",
+    full: "Ver a pantalla completa",
+    video: (label: string) => `Demo: ${label}`,
+    chapters: "Capítulos",
+    chapter: (n: number, text: string) => `Capítulo ${n}: ${text}`,
+  },
+};
+type Copy = (typeof COPY)["en"];
+
+export const Hero = ({ lang = DEFAULT_LOCALE }: { lang?: Locale }) => {
+  const copy = COPY[lang];
+  const DEMOS = demosIn(lang);
   const [active, setActive] = useState(DEMOS[0].id);
   const demo = DEMOS.find((d) => d.id === active) ?? DEMOS[0];
 
@@ -20,26 +51,25 @@ export const Hero = () => {
           className="border-primary/25 bg-primary/8 text-foreground hover:bg-primary/12 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors"
         >
           <span className="bg-primary size-1.5 rounded-full" />
-          Visual data exploration, with AI
+          {copy.badge}
           <ArrowRight className="size-3.5" />
         </a>
 
         <h1 className="text-foreground mt-6 max-w-3xl text-4xl tracking-tight text-balance md:text-5xl lg:text-6xl">
-          See your data. Ask it anything.
+          {copy.title}
         </h1>
 
         <p className="text-muted-foreground mt-5 max-w-2xl text-lg text-balance md:text-xl">
-          Connect it where it lives. Every column a chart, every click a
-          filter, every question a query you can see.
+          {copy.lead}
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" asChild>
-            <a href="mailto:contact@kanzo.tech">Book a demo</a>
+            <a href="mailto:contact@kanzo.tech">{copy.demo}</a>
           </Button>
           <Button size="lg" variant="outline" asChild>
-            <a href={url("/#capabilities")}>
-              See what it can do
+            <a href={`${localized("/", lang)}#capabilities`}>
+              {copy.more}
               <ArrowRight />
             </a>
           </Button>
@@ -47,9 +77,16 @@ export const Hero = () => {
       </div>
 
       <div className="container mt-14 mb-24 md:mt-16 lg:mb-32">
-        {DEMOS.length > 1 && <DemoTabs active={demo.id} onSelect={setActive} />}
+        {DEMOS.length > 1 && (
+          <DemoTabs
+            active={demo.id}
+            copy={copy}
+            demos={DEMOS}
+            onSelect={setActive}
+          />
+        )}
 
-        <DemoPlayer demo={demo} />
+        <DemoPlayer copy={copy} demo={demo} demos={DEMOS} />
       </div>
     </section>
   );
@@ -62,10 +99,22 @@ const split = <T,>(items: T[], n: number): T[][] => {
   const size = Math.floor(items.length / n);
   const longer = items.length % n;
   let at = 0;
-  return Array.from({ length: n }, (_, i) => items.slice(at, (at += size + (i < longer ? 1 : 0))));
+  return Array.from({ length: n }, (_, i) =>
+    items.slice(at, (at += size + (i < longer ? 1 : 0))),
+  );
 };
 
-const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string) => void }) => {
+const DemoTabs = ({
+  active,
+  copy,
+  demos: DEMOS,
+  onSelect,
+}: {
+  active: string;
+  copy: Copy;
+  demos: Demo[];
+  onSelect: (id: string) => void;
+}) => {
   const list = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState(1);
 
@@ -74,10 +123,14 @@ const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string)
     if (!el) return;
     const fit = () => {
       const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
-      const widths = [...el.querySelectorAll<HTMLElement>("[role=tab]")].map((t) => t.offsetWidth);
+      const widths = [...el.querySelectorAll<HTMLElement>("[role=tab]")].map(
+        (t) => t.offsetWidth,
+      );
       for (let n = 1; n <= widths.length; n++) {
         const fits = split(widths, n).every(
-          (row) => row.reduce((a, b) => a + b, 0) + gap * (row.length - 1) <= el.clientWidth,
+          (row) =>
+            row.reduce((a, b) => a + b, 0) + gap * (row.length - 1) <=
+            el.clientWidth,
         );
         if (fits || n === widths.length) return setRows(n);
       }
@@ -89,9 +142,18 @@ const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string)
   }, []);
 
   return (
-    <div ref={list} role="tablist" aria-label="Product demos" className="mb-6 flex flex-col items-center gap-2">
+    <div
+      ref={list}
+      role="tablist"
+      aria-label={copy.tabs}
+      className="mb-6 flex flex-col items-center gap-2"
+    >
       {split(DEMOS, rows).map((row, i) => (
-        <div key={i} role="none" className="flex flex-wrap justify-center gap-2">
+        <div
+          key={i}
+          role="none"
+          className="flex flex-wrap justify-center gap-2"
+        >
           {row.map((d) => (
             <button
               key={d.id}
@@ -119,7 +181,15 @@ const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string)
 /** A window onto the app, on the brand's glow: a soft green by day, the neon by night. Its bar has a
  * button to watch it full screen. Under it, the demo's chapters, then what kind of thing it shows
  * and what it does. */
-function DemoPlayer({ demo }: { demo: Demo }) {
+function DemoPlayer({
+  copy,
+  demo,
+  demos: DEMOS,
+}: {
+  copy: Copy;
+  demo: Demo;
+  demos: Demo[];
+}) {
   const theme = useTheme();
   // Every demo's video for the side worn is in the page: a tab shows its own and plays it from the
   // top, at once, while the others wait paused. The shown one loads first; the rest only once it can
@@ -150,7 +220,8 @@ function DemoPlayer({ demo }: { demo: Demo }) {
   };
 
   const enlarge = () => {
-    const v = videos.current.get(demo.id) as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | undefined;
+    const v = videos.current.get(demo.id) as
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | undefined;
     if (!v) return;
     if (v.requestFullscreen) void v.requestFullscreen();
     else v.webkitEnterFullscreen?.(); // iOS Safari has no Fullscreen API on elements, only on video.
@@ -162,7 +233,7 @@ function DemoPlayer({ demo }: { demo: Demo }) {
         aria-hidden
         className="bg-primary/15 dark:bg-primary/20 absolute -inset-x-6 -inset-y-8 -z-10 rounded-[3rem] blur-3xl md:-inset-x-12"
       />
-      <div className="bg-card overflow-hidden rounded-box border shadow-xl">
+      <div className="bg-card rounded-box overflow-hidden border shadow-xl">
         <div className="bg-muted/60 flex h-9 items-center gap-1.5 border-b px-3">
           <span className="bg-border size-2.5 rounded-full" />
           <span className="bg-border size-2.5 rounded-full" />
@@ -170,9 +241,9 @@ function DemoPlayer({ demo }: { demo: Demo }) {
           <button
             type="button"
             onClick={enlarge}
-            aria-label="Watch full screen"
-            title="Watch full screen"
-            className="text-muted-foreground hover:text-foreground ml-auto rounded-selector p-1 transition-colors"
+            aria-label={copy.full}
+            title={copy.full}
+            className="text-muted-foreground hover:text-foreground rounded-selector ml-auto p-1 transition-colors"
           >
             <Maximize2 className="size-3.5" />
           </button>
@@ -188,7 +259,7 @@ function DemoPlayer({ demo }: { demo: Demo }) {
                 }}
                 src={url(d.video[theme])}
                 poster={url(d.poster[theme])}
-                aria-label={`${d.label} demo`}
+                aria-label={copy.video(d.label)}
                 aria-hidden={d.id !== demo.id}
                 autoPlay={d.id === demo.id}
                 muted
@@ -199,14 +270,17 @@ function DemoPlayer({ demo }: { demo: Demo }) {
                   if (d.id === demo.id) setWarm(true);
                 }}
                 onDurationChange={(e) => {
-                  if (d.id === demo.id) setDuration(e.currentTarget.duration || 0);
+                  if (d.id === demo.id)
+                    setDuration(e.currentTarget.duration || 0);
                 }}
                 onTimeUpdate={(e) => {
                   if (d.id === demo.id) setTime(e.currentTarget.currentTime);
                 }}
                 className={cn(
                   "absolute inset-0 size-full object-cover transition-opacity duration-300",
-                  d.id === demo.id ? "opacity-100" : "pointer-events-none opacity-0",
+                  d.id === demo.id
+                    ? "opacity-100"
+                    : "pointer-events-none opacity-0",
                 )}
               />
             ))
@@ -227,7 +301,14 @@ function DemoPlayer({ demo }: { demo: Demo }) {
         </div>
       </div>
 
-      <Chapters demo={demo} side={side} time={time} duration={duration} onSeek={seek} />
+      <Chapters
+        copy={copy}
+        demo={demo}
+        side={side}
+        time={time}
+        duration={duration}
+        onSeek={seek}
+      />
 
       <div className="mx-auto mt-14 flex max-w-3xl flex-col items-center gap-3.5 text-center">
         <span className="bg-primary/10 text-primary rounded-full px-2.5 py-1 text-xs font-semibold tracking-wider uppercase">
@@ -245,12 +326,14 @@ function DemoPlayer({ demo }: { demo: Demo }) {
  * playing filling as it goes and the ones before it full. Pressing a segment seeks there. Under it,
  * which chapter of how many, and what it shows. */
 function Chapters({
+  copy,
   demo,
   side,
   time,
   duration,
   onSeek,
 }: {
+  copy: Copy;
   demo: Demo;
   side: Theme;
   time: number;
@@ -258,7 +341,10 @@ function Chapters({
   onSeek: (start: number) => void;
 }) {
   const starts = demo.steps.map((step) => startOf(step, side));
-  const current = Math.max(0, starts.findLastIndex((start) => start <= time + 0.05));
+  const current = Math.max(
+    0,
+    starts.findLastIndex((start) => start <= time + 0.05),
+  );
   // The last chapter runs to the end of the video, which only the element knows; until it does, it
   // is as long as the others on average.
   const ends = starts.map((_, i) =>
@@ -272,17 +358,21 @@ function Chapters({
 
   return (
     <div className="mt-5">
-      <div role="group" aria-label="Chapters" className="flex gap-1">
+      <div role="group" aria-label={copy.chapters} className="flex gap-1">
         {demo.steps.map((step, i) => {
           const length = ends[i] - starts[i];
           const progress =
-            i < current ? 1 : i > current ? 0 : Math.min(1, Math.max(0, (time - starts[i]) / length));
+            i < current
+              ? 1
+              : i > current
+                ? 0
+                : Math.min(1, Math.max(0, (time - starts[i]) / length));
           return (
             <button
               key={step.text}
               type="button"
               onClick={() => onSeek(starts[i])}
-              aria-label={`Chapter ${i + 1}: ${step.text}`}
+              aria-label={copy.chapter(i + 1, step.text)}
               aria-current={i === current ? "step" : undefined}
               style={{ flexGrow: length, flexBasis: 0 }}
               className="group min-w-0 py-2"

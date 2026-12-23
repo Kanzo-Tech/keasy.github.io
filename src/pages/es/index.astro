@@ -1,0 +1,27 @@
+---
+import { Background } from '@/components/background';
+import { Capabilities } from '@/components/blocks/capabilities';
+import { FAQ } from '@/components/blocks/faq';
+import { Features } from '@/components/blocks/features';
+import { Hero } from '@/components/blocks/hero';
+import { Logos } from '@/components/blocks/logos';
+import { UseCases } from '@/components/blocks/use-cases';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+
+const title = 'Keasy — Exploración visual de datos con IA';
+const description =
+  'Explora tus datos de forma visual y pregúntales lo que quieras. Cada columna tiene su gráfico, cada clic filtra y la IA responde con tus palabras, para quien conoce los datos.';
+---
+
+<DefaultLayout title={title} description={description} path="/">
+  <Background>
+    <Hero client:load lang="es" />
+    <Logos client:only="react" lang="es" />
+    <Capabilities lang="es" />
+    <UseCases client:visible lang="es" />
+    <Features lang="es" />
+  </Background>
+  <Background variant="bottom">
+    <FAQ client:load lang="es" />
+  </Background>
+</DefaultLayout>

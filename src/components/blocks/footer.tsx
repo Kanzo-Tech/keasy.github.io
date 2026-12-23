@@ -1,13 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 
 import { CTA } from "@/components/blocks/cta";
-import { DEFAULT_LOCALE, t, type Locale } from "@/i18n/ui";
+import { DEFAULT_LOCALE, localized, t, type Locale } from "@/i18n/ui";
 import { url } from "@/lib/url";
 
 export function Footer({ lang = DEFAULT_LOCALE }: { lang?: Locale }) {
   const say = t(lang);
-  // The home page is in English only: a Spanish page's footer links to it there (see the navbar).
-  const home = (anchor: string) => `${url("/")}${anchor}`;
+  const home = (anchor: string) => `${localized("/", lang)}${anchor}`;
   const navigation = [
     { name: say("nav.product"), href: home("#capabilities") },
     // Pricing and Blog: re-enable when pricing is defined and posts are ready.
@@ -19,11 +18,13 @@ export function Footer({ lang = DEFAULT_LOCALE }: { lang?: Locale }) {
     { name: "LinkedIn", href: "https://linkedin.com/company/kanzo-tech" },
   ];
 
-  const legal = [{ name: say("footer.privacy"), href: url("/privacy") }];
+  const legal = [
+    { name: say("footer.privacy"), href: localized("/privacy/", lang) },
+  ];
 
   return (
     <footer className="flex flex-col items-center gap-14 pt-12 lg:pt-16">
-      <CTA />
+      <CTA lang={lang} />
 
       <nav className="container flex flex-col items-center gap-4">
         <ul className="flex flex-wrap items-center justify-center gap-6">

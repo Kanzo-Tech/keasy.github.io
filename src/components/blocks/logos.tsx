@@ -1,5 +1,6 @@
 import Marquee from "react-fast-marquee";
 
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/ui";
 import { url } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,7 @@ type Company = {
   href: string;
 };
 
-export const Logos = () => {
+export const Logos = ({ lang = DEFAULT_LOCALE }: { lang?: Locale }) => {
   const companies = [
     {
       name: "Think-it",
@@ -37,7 +38,7 @@ export const Logos = () => {
     <section className="overflow-hidden pb-28 lg:pb-32">
       <div className="container space-y-8 lg:space-y-10">
         <h2 className="text-muted-foreground text-center font-mono text-xs font-medium tracking-[0.2em] uppercase">
-          Built with
+          {lang === "es" ? "Construido con" : "Built with"}
         </h2>
 
         <div className="flex w-full flex-col items-center">
@@ -70,7 +71,7 @@ const LogoRow = ({ companies, gridClassName, direction }: LogoRowProps) => {
               <img
                 src={company.logo}
                 alt={`${company.name} logo`}
-                className="h-8 w-auto object-contain opacity-60 grayscale brightness-0 transition-opacity hover:opacity-80 dark:invert"
+                className="h-8 w-auto object-contain opacity-60 brightness-0 grayscale transition-opacity hover:opacity-80 dark:invert"
               />
             </a>
           ))}
@@ -90,7 +91,7 @@ const LogoRow = ({ companies, gridClassName, direction }: LogoRowProps) => {
               <img
                 src={company.logo}
                 alt={`${company.name} logo`}
-                className="h-8 w-auto object-contain opacity-60 grayscale brightness-0 dark:invert"
+                className="h-8 w-auto object-contain opacity-60 brightness-0 grayscale dark:invert"
               />
             </a>
           ))}
