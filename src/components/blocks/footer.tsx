@@ -1,12 +1,13 @@
 import { ArrowUpRight } from "lucide-react";
 
 import { CTA } from "@/components/blocks/cta";
-import { DEFAULT_LOCALE, localized, t, type Locale } from "@/i18n/ui";
+import { DEFAULT_LOCALE, t, type Locale } from "@/i18n/ui";
 import { url } from "@/lib/url";
 
 export function Footer({ lang = DEFAULT_LOCALE }: { lang?: Locale }) {
   const say = t(lang);
-  const home = (anchor: string) => `${localized("/", lang)}${anchor}`;
+  // The home page is in English only: a Spanish page's footer links to it there (see the navbar).
+  const home = (anchor: string) => `${url("/")}${anchor}`;
   const navigation = [
     { name: say("nav.product"), href: home("#capabilities") },
     // Pricing and Blog: re-enable when pricing is defined and posts are ready.

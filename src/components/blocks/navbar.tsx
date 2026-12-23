@@ -26,7 +26,7 @@ import { url } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 /**
- * The navbar's links, in `lang`: anchors on the home page. The home page is in English only, so a
+ * The navbar's links, in `lang`: anchors on the home page, and the logo. The home page is in English only, so a
  * Spanish page links to it there rather than to an `/es/` that does not exist. What would reverse
  * it: a Spanish home page, and then `localized("/", lang)`.
  */
@@ -132,7 +132,7 @@ export const Navbar = ({
     >
       <div className="flex items-center justify-between px-6 py-3">
         <a
-          href={localized("/", lang)}
+          href={url("/")}
           className="flex shrink-0 items-center gap-2"
         >
           <Logo className="h-5 md:h-6" />
