@@ -94,7 +94,3 @@ export function localized(path: string, locale: Locale): string {
   if (locale === DEFAULT_LOCALE || !path.startsWith("/")) return url(path);
   return url(`/${locale}${path}`);
 }
-
-/** The other language: the one the switch offers. */
-export const other = (locale: Locale): Locale =>
-  locale === "en" ? "es" : "en";

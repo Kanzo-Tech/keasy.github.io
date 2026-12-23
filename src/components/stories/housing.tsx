@@ -439,7 +439,7 @@ export function HousingStory({
 
         <Step kicker={copy.rent.kicker} n={4} title={copy.rent.title}>
           <Lead>{copy.rent.body}</Lead>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4">
             <Figure label={copy.rent.figures.towns}>
               <ChartStat format={whole} relation={RENT_TOWNS} value={count()} />
             </Figure>
