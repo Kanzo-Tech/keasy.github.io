@@ -11,6 +11,12 @@ export default defineConfig({
   base: "/keasy.github.io",
   integrations: [mdx(), sitemap(), react()],
   output: "static",
+  // English keeps its URLs; Spanish is under /es/ (src/i18n/ui.ts says why).
+  i18n: {
+    locales: ["en", "es"],
+    defaultLocale: "en",
+    routing: { prefixDefaultLocale: false },
+  },
 
   vite: {
     plugins: [tailwindcss()],

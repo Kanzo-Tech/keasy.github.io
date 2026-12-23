@@ -14,43 +14,37 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import { GITHUB_URL } from "@/consts";
-import { url } from "@/lib/url";
+import { DEFAULT_LOCALE, localized, other, t, type Locale } from "@/i18n/ui";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
-  {
-    label: "Product",
-    href: "#capabilities",
-    dropdownItems: [
-      {
-        title: "See it in action",
-        href: url("/#product"),
-        description: "Six short demos, from a timeline to your own rules",
-      },
-      {
-        title: "How it works",
-        href: url("/#capabilities"),
-        description: "Connect, explore, ask, check and share",
-      },
-      {
-        title: "Sectors",
-        href: url("/#use-cases"),
-        description: "Housing, healthcare, research, transport and more",
-      },
-      {
-        title: "Why Keasy",
-        href: url("/#why-keasy"),
-        description: "No code, in your browser, your data stays yours, open",
-      },
-    ],
-  },
-  // { label: "Pricing", href: url("/pricing") }, // TODO: re-enable when pricing is defined
-  // { label: "Blog", href: url("/blog") }, // TODO: re-enable when blog posts are ready
-  { label: "FAQ", href: url("/#faq") },
-  { label: "Contact", href: url("/#contact") },
-];
+/** The navbar's links, in `lang`: anchors on that language's home page. */
+const items = (lang: Locale) => {
+  const say = t(lang);
+  const home = (anchor: string) => `${localized("/", lang)}${anchor}`;
+  return [
+    {
+      label: say("nav.product"),
+      href: "#capabilities",
+      dropdownItems: [
+        { title: say("nav.demos"), href: home("#product"), description: say("nav.demos.about") },
+        { title: say("nav.how"), href: home("#capabilities"), description: say("nav.how.about") },
+        { title: say("nav.sectors"), href: home("#use-cases"), description: say("nav.sectors.about") },
+        { title: say("nav.why"), href: home("#why-keasy"), description: say("nav.why.about") },
+      ],
+    },
+    // Pricing and Blog: re-enable when pricing is defined and posts are ready.
+    { label: say("nav.faq"), href: home("#faq") },
+    { label: say("nav.contact"), href: home("#contact") },
+  ];
+};
 
-export const Navbar = () => {
+/**
+ * `path`, given by a page that exists in both languages, draws the switch to the other one; a page
+ * in one language only has none.
+ */
+export const Navbar = ({ lang = DEFAULT_LOCALE, path }: { lang?: Locale; path?: string }) => {
+  const ITEMS = items(lang);
+  const say = t(lang);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [pathname, setPathname] = useState("");
@@ -67,7 +61,7 @@ export const Navbar = () => {
       )}
     >
       <div className="flex items-center justify-between px-6 py-3">
-        <a href={url("/")} className="flex shrink-0 items-center gap-2">
+        <a href={localized("/", lang)} className="flex shrink-0 items-center gap-2">
           <Logo className="h-5 md:h-6" />
         </a>
 
@@ -120,6 +114,17 @@ export const Navbar = () => {
         </NavigationMenu>
 
         <div className="flex items-center gap-2.5">
+          {path && (
+            <a
+              aria-label={say("language.switch.label")}
+              className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
+              href={localized(path, other(lang))}
+              hrefLang={other(lang)}
+              lang={other(lang)}
+            >
+              {say("language.switch")}
+            </a>
+          )}
           <ThemeToggle />
           <a
             href={GITHUB_URL}
@@ -134,7 +139,7 @@ export const Navbar = () => {
             className="text-muted-foreground relative flex size-8 lg:hidden"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
-            <span className="sr-only">Open main menu</span>
+            <span className="sr-only">{say("nav.menu")}</span>
             <div className="absolute top-1/2 left-1/2 block w-[18px] -translate-x-1/2 -translate-y-1/2">
               <span
                 aria-hidden="true"

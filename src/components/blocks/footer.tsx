@@ -1,22 +1,24 @@
 import { ArrowUpRight } from "lucide-react";
 
 import { CTA } from "@/components/blocks/cta";
+import { DEFAULT_LOCALE, localized, t, type Locale } from "@/i18n/ui";
 import { url } from "@/lib/url";
 
-export function Footer() {
+export function Footer({ lang = DEFAULT_LOCALE }: { lang?: Locale }) {
+  const say = t(lang);
+  const home = (anchor: string) => `${localized("/", lang)}${anchor}`;
   const navigation = [
-    { name: "Product", href: url("/#capabilities") },
-    // { name: "Pricing", href: url("/pricing") }, // TODO: re-enable when pricing is defined
-    // { name: "Blog", href: url("/blog") }, // TODO: re-enable when blog posts are ready
-    { name: "FAQ", href: url("/#faq") },
-    { name: "Contact", href: url("/#contact") },
+    { name: say("nav.product"), href: home("#capabilities") },
+    // Pricing and Blog: re-enable when pricing is defined and posts are ready.
+    { name: say("nav.faq"), href: home("#faq") },
+    { name: say("nav.contact"), href: home("#contact") },
   ];
 
   const social = [
     { name: "LinkedIn", href: "https://linkedin.com/company/kanzo-tech" },
   ];
 
-  const legal = [{ name: "Privacy Policy", href: url("/privacy") }];
+  const legal = [{ name: say("footer.privacy"), href: url("/privacy") }];
 
   return (
     <footer className="flex flex-col items-center gap-14 pt-12 lg:pt-16">
