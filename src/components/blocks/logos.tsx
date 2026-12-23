@@ -70,7 +70,7 @@ const LogoRow = ({ companies, gridClassName, direction }: LogoRowProps) => {
               <img
                 src={company.logo}
                 alt={`${company.name} logo`}
-                className="h-8 w-auto object-contain opacity-60 brightness-0 grayscale transition-opacity hover:opacity-80 dark:invert"
+                className="h-8 w-auto object-contain opacity-60 grayscale brightness-0 transition-opacity hover:opacity-80 dark:invert"
               />
             </a>
           ))}
@@ -90,7 +90,7 @@ const LogoRow = ({ companies, gridClassName, direction }: LogoRowProps) => {
               <img
                 src={company.logo}
                 alt={`${company.name} logo`}
-                className="h-8 w-auto object-contain opacity-60 brightness-0 grayscale dark:invert"
+                className="h-8 w-auto object-contain opacity-60 grayscale brightness-0 dark:invert"
               />
             </a>
           ))}

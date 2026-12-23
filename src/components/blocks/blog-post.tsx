@@ -23,7 +23,9 @@ const BlogPost = ({
               <AvatarFallback>{authorName?.charAt(0)}</AvatarFallback>
             </Avatar>
             <span>
-              <span className="font-semibold">{authorName}</span>
+              <span className="font-semibold">
+                {authorName}
+              </span>
               <span className="ml-1">on {format(pubDate, "MMMM d, yyyy")}</span>
             </span>
           </div>
