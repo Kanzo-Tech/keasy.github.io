@@ -14,22 +14,50 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import { GITHUB_URL } from "@/consts";
-import { DEFAULT_LOCALE, localized, other, t, type Locale } from "@/i18n/ui";
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  UI,
+  localized,
+  t,
+  type Locale,
+} from "@/i18n/ui";
+import { url } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
-/** The navbar's links, in `lang`: anchors on that language's home page. */
+/**
+ * The navbar's links, in `lang`: anchors on the home page, and the logo. The home page is in English only, so a
+ * Spanish page links to it there rather than to an `/es/` that does not exist. What would reverse
+ * it: a Spanish home page, and then `localized("/", lang)`.
+ */
 const items = (lang: Locale) => {
   const say = t(lang);
-  const home = (anchor: string) => `${localized("/", lang)}${anchor}`;
+  const home = (anchor: string) => `${url("/")}${anchor}`;
   return [
     {
       label: say("nav.product"),
       href: "#capabilities",
       dropdownItems: [
-        { title: say("nav.demos"), href: home("#product"), description: say("nav.demos.about") },
-        { title: say("nav.how"), href: home("#capabilities"), description: say("nav.how.about") },
-        { title: say("nav.sectors"), href: home("#use-cases"), description: say("nav.sectors.about") },
-        { title: say("nav.why"), href: home("#why-keasy"), description: say("nav.why.about") },
+        {
+          title: say("nav.demos"),
+          href: home("#product"),
+          description: say("nav.demos.about"),
+        },
+        {
+          title: say("nav.how"),
+          href: home("#capabilities"),
+          description: say("nav.how.about"),
+        },
+        {
+          title: say("nav.sectors"),
+          href: home("#use-cases"),
+          description: say("nav.sectors.about"),
+        },
+        {
+          title: say("nav.why"),
+          href: home("#why-keasy"),
+          description: say("nav.why.about"),
+        },
       ],
     },
     // Pricing and Blog: re-enable when pricing is defined and posts are ready.
@@ -39,10 +67,52 @@ const items = (lang: Locale) => {
 };
 
 /**
- * `path`, given by a page that exists in both languages, draws the switch to the other one; a page
- * in one language only has none.
+ * `path`, given by a page that exists in both languages, draws the language switch: both codes in
+ * one pill, the page's own marked and the other a link to the same page in that language, so the
+ * reader sees where they are and where they can go. A page in one language only has none.
  */
-export const Navbar = ({ lang = DEFAULT_LOCALE, path }: { lang?: Locale; path?: string }) => {
+function LanguageSwitch({ lang, path }: { lang: Locale; path: string }) {
+  return (
+    <div
+      aria-label={t(lang)("language.label")}
+      className="bg-muted flex items-center rounded-full p-0.5 text-xs font-medium"
+      role="group"
+    >
+      {LOCALES.map((l) =>
+        l === lang ? (
+          <span
+            aria-current="page"
+            className="bg-background text-foreground rounded-full px-2.5 py-1 shadow-xs"
+            key={l}
+            lang={l}
+          >
+            {l.toUpperCase()}
+          </span>
+        ) : (
+          <a
+            aria-label={UI[lang]["language.switch.label"]}
+            className="text-muted-foreground hover:text-foreground rounded-full px-2.5 py-1 transition-colors"
+            href={localized(path, l)}
+            hrefLang={l}
+            key={l}
+            lang={l}
+            title={UI[lang]["language.switch"]}
+          >
+            {l.toUpperCase()}
+          </a>
+        ),
+      )}
+    </div>
+  );
+}
+
+export const Navbar = ({
+  lang = DEFAULT_LOCALE,
+  path,
+}: {
+  lang?: Locale;
+  path?: string;
+}) => {
   const ITEMS = items(lang);
   const say = t(lang);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -61,7 +131,10 @@ export const Navbar = ({ lang = DEFAULT_LOCALE, path }: { lang?: Locale; path?: 
       )}
     >
       <div className="flex items-center justify-between px-6 py-3">
-        <a href={localized("/", lang)} className="flex shrink-0 items-center gap-2">
+        <a
+          href={url("/")}
+          className="flex shrink-0 items-center gap-2"
+        >
           <Logo className="h-5 md:h-6" />
         </a>
 
@@ -114,17 +187,7 @@ export const Navbar = ({ lang = DEFAULT_LOCALE, path }: { lang?: Locale; path?: 
         </NavigationMenu>
 
         <div className="flex items-center gap-2.5">
-          {path && (
-            <a
-              aria-label={say("language.switch.label")}
-              className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
-              href={localized(path, other(lang))}
-              hrefLang={other(lang)}
-              lang={other(lang)}
-            >
-              {say("language.switch")}
-            </a>
-          )}
+          {path && <LanguageSwitch lang={lang} path={path} />}
           <ThemeToggle />
           <a
             href={GITHUB_URL}

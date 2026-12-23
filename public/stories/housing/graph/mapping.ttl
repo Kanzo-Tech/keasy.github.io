@@ -5,7 +5,7 @@
 <#Municipality> a rml:TriplesMap ;
 	rml:logicalSource _:b0 ;
 	rml:subjectMap _:b2 ;
-	rml:predicateObjectMap _:b3 , _:b5 , _:b7 , _:b9 , _:b11 , _:b13 , _:b15 , _:b17 , _:b19 , _:b21 ;
+	rml:predicateObjectMap _:b3 , _:b5 , _:b7 , _:b9 , _:b11 , _:b13 , _:b15 , _:b17 , _:b19 , _:b21 , _:b23 , _:b25 , _:b27 ;
 	<http://purl.org/dc/terms/conformsTo> <https://housing.example/vocab#Municipality> .
 _:b0 a rml:LogicalSource ;
 	rml:source _:b1 ;
@@ -21,87 +21,99 @@ _:b5 rml:predicate <https://housing.example/vocab#dwellings> ;
 	rml:objectMap _:b6 .
 _:b6 rml:reference "dwellings" ;
 	rml:datatype xsd:integer .
-_:b7 rml:predicate <https://housing.example/vocab#ineAsterisk> ;
+_:b7 rml:predicate <https://housing.example/vocab#householdIncome> ;
 	rml:objectMap _:b8 .
-_:b8 rml:reference "ineAsterisk" ;
-	rml:datatype xsd:boolean .
-_:b9 rml:predicate <https://housing.example/vocab#occasional> ;
+_:b8 rml:reference "householdIncome" ;
+	rml:datatype xsd:double .
+_:b9 rml:predicate <https://housing.example/vocab#households> ;
 	rml:objectMap _:b10 .
-_:b10 rml:reference "occasional" ;
+_:b10 rml:reference "households" ;
 	rml:datatype xsd:integer .
-_:b11 rml:predicate <https://housing.example/vocab#rentIndex> ;
+_:b11 rml:predicate <https://housing.example/vocab#ineAsterisk> ;
 	rml:objectMap _:b12 .
-_:b12 rml:reference "rentIndex" ;
-	rml:datatype xsd:double .
-_:b13 rml:predicate <https://housing.example/vocab#touristDwellings> ;
+_:b12 rml:reference "ineAsterisk" ;
+	rml:datatype xsd:boolean .
+_:b13 rml:predicate <https://housing.example/vocab#occasional> ;
 	rml:objectMap _:b14 .
-_:b14 rml:reference "touristDwellings" ;
+_:b14 rml:reference "occasional" ;
 	rml:datatype xsd:integer .
-_:b15 rml:predicate <https://housing.example/vocab#vacant> ;
+_:b15 rml:predicate <https://housing.example/vocab#rentIndex> ;
 	rml:objectMap _:b16 .
-_:b16 rml:reference "vacant" ;
-	rml:datatype xsd:integer .
-_:b17 rml:predicate <https://schema.org/latitude> ;
+_:b16 rml:reference "rentIndex" ;
+	rml:datatype xsd:double .
+_:b17 rml:predicate <https://housing.example/vocab#rentedHouseholds> ;
 	rml:objectMap _:b18 .
-_:b18 rml:reference "latitude" ;
-	rml:datatype xsd:double .
-_:b19 rml:predicate <https://schema.org/longitude> ;
+_:b18 rml:reference "rentedHouseholds" ;
+	rml:datatype xsd:integer .
+_:b19 rml:predicate <https://housing.example/vocab#touristDwellings> ;
 	rml:objectMap _:b20 .
-_:b20 rml:reference "longitude" ;
-	rml:datatype xsd:double .
-_:b21 rml:predicate <https://schema.org/name> ;
+_:b20 rml:reference "touristDwellings" ;
+	rml:datatype xsd:integer .
+_:b21 rml:predicate <https://housing.example/vocab#vacant> ;
 	rml:objectMap _:b22 .
-_:b22 rml:reference "name" .
+_:b22 rml:reference "vacant" ;
+	rml:datatype xsd:integer .
+_:b23 rml:predicate <https://schema.org/latitude> ;
+	rml:objectMap _:b24 .
+_:b24 rml:reference "latitude" ;
+	rml:datatype xsd:double .
+_:b25 rml:predicate <https://schema.org/longitude> ;
+	rml:objectMap _:b26 .
+_:b26 rml:reference "longitude" ;
+	rml:datatype xsd:double .
+_:b27 rml:predicate <https://schema.org/name> ;
+	rml:objectMap _:b28 .
+_:b28 rml:reference "name" .
 <#Province> a rml:TriplesMap ;
-	rml:logicalSource _:b23 ;
-	rml:subjectMap _:b25 ;
-	rml:predicateObjectMap _:b26 , _:b28 , _:b30 , _:b32 , _:b34 , _:b36 , _:b38 ;
+	rml:logicalSource _:b29 ;
+	rml:subjectMap _:b31 ;
+	rml:predicateObjectMap _:b32 , _:b34 , _:b36 , _:b38 , _:b40 , _:b42 , _:b44 ;
 	<http://purl.org/dc/terms/conformsTo> <https://housing.example/vocab#Province> .
-_:b23 a rml:LogicalSource ;
-	rml:source _:b24 ;
+_:b29 a rml:LogicalSource ;
+	rml:source _:b30 ;
 	rml:referenceFormulation rml:SQL2008Table ;
 	rml:iterator "\"Province\"" .
-_:b24 a rml:Source .
-_:b25 rml:reference "subject" ;
+_:b30 a rml:Source .
+_:b31 rml:reference "subject" ;
 	rml:termType rml:IRI .
-_:b26 rml:predicate <https://housing.example/vocab#code> ;
-	rml:objectMap _:b27 .
-_:b27 rml:reference "code" .
-_:b28 rml:predicate <https://housing.example/vocab#dwellings> ;
-	rml:objectMap _:b29 .
-_:b29 rml:reference "dwellings" ;
-	rml:datatype xsd:integer .
-_:b30 rml:predicate <https://housing.example/vocab#occasional> ;
-	rml:objectMap _:b31 .
-_:b31 rml:reference "occasional" ;
-	rml:datatype xsd:integer .
-_:b32 rml:predicate <https://housing.example/vocab#vacant> ;
+_:b32 rml:predicate <https://housing.example/vocab#code> ;
 	rml:objectMap _:b33 .
-_:b33 rml:reference "vacant" ;
-	rml:datatype xsd:integer .
-_:b34 rml:predicate <https://schema.org/latitude> ;
+_:b33 rml:reference "code" .
+_:b34 rml:predicate <https://housing.example/vocab#dwellings> ;
 	rml:objectMap _:b35 .
-_:b35 rml:reference "latitude" ;
-	rml:datatype xsd:double .
-_:b36 rml:predicate <https://schema.org/longitude> ;
+_:b35 rml:reference "dwellings" ;
+	rml:datatype xsd:integer .
+_:b36 rml:predicate <https://housing.example/vocab#occasional> ;
 	rml:objectMap _:b37 .
-_:b37 rml:reference "longitude" ;
-	rml:datatype xsd:double .
-_:b38 rml:predicate <https://schema.org/name> ;
+_:b37 rml:reference "occasional" ;
+	rml:datatype xsd:integer .
+_:b38 rml:predicate <https://housing.example/vocab#vacant> ;
 	rml:objectMap _:b39 .
-_:b39 rml:reference "name" .
+_:b39 rml:reference "vacant" ;
+	rml:datatype xsd:integer .
+_:b40 rml:predicate <https://schema.org/latitude> ;
+	rml:objectMap _:b41 .
+_:b41 rml:reference "latitude" ;
+	rml:datatype xsd:double .
+_:b42 rml:predicate <https://schema.org/longitude> ;
+	rml:objectMap _:b43 .
+_:b43 rml:reference "longitude" ;
+	rml:datatype xsd:double .
+_:b44 rml:predicate <https://schema.org/name> ;
+	rml:objectMap _:b45 .
+_:b45 rml:reference "name" .
 <#Municipality_containedInPlace_Province> a rml:TriplesMap ;
-	rml:logicalSource _:b40 ;
-	rml:subjectMap _:b42 ;
-	rml:predicateObjectMap _:b43 .
-_:b40 a rml:LogicalSource ;
-	rml:source _:b41 ;
+	rml:logicalSource _:b46 ;
+	rml:subjectMap _:b48 ;
+	rml:predicateObjectMap _:b49 .
+_:b46 a rml:LogicalSource ;
+	rml:source _:b47 ;
 	rml:referenceFormulation rml:SQL2008Query ;
 	rml:iterator "SELECT s.\"subject\" AS \"source\", d.\"subject\" AS \"target\" FROM \"Municipality_containedInPlace_Province\" AS e JOIN \"Municipality\" AS s ON e.\"_graphArSrcIndex\" = s.\"_graphArVertexIndex\" JOIN \"Province\" AS d ON e.\"_graphArDstIndex\" = d.\"_graphArVertexIndex\"" .
-_:b41 a rml:Source .
-_:b42 rml:reference "source" ;
+_:b47 a rml:Source .
+_:b48 rml:reference "source" ;
 	rml:termType rml:IRI .
-_:b43 rml:predicate <https://schema.org/containedInPlace> ;
-	rml:objectMap _:b44 .
-_:b44 rml:reference "target" ;
+_:b49 rml:predicate <https://schema.org/containedInPlace> ;
+	rml:objectMap _:b50 .
+_:b50 rml:reference "target" ;
 	rml:termType rml:IRI .
