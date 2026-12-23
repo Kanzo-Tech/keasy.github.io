@@ -156,6 +156,62 @@ function HowItWasBuilt() {
   );
 }
 
+/**
+ * What the graph made possible that a spreadsheet and a chart would not, each point something the
+ * reader can open: the identifiers, the shapes and mapping folded above, the checks, the demo. Kept
+ * to what is true of this story's graph; a claim about keasy in general belongs on its own pages.
+ */
+function WhatKeasyGave() {
+  const link = "underline underline-offset-2 hover:text-foreground";
+  return (
+    <section className="flex flex-col gap-4 border-t pt-10">
+      <h2 className="font-display text-2xl tracking-tight md:text-3xl">What keasy and semantics gave this story</h2>
+      <p className="text-muted-foreground max-w-2xl leading-relaxed">
+        A data story is usually a spreadsheet and a chart. This one is a graph, and each of these comes from that.
+      </p>
+      <ul className="text-muted-foreground flex max-w-2xl list-disc flex-col gap-4 ps-5 leading-relaxed">
+        <li>
+          <span className="text-foreground font-medium">One place, one identity.</span> The census, the rent index,
+          the tourist count and the IGN&apos;s gazetteer are four publications that agree on one thing, the INE&apos;s
+          code for each town, and not on its name: the census writes &ldquo;Palmas de Gran Canaria (Las)&rdquo;, the
+          IGN &ldquo;Las Palmas de Gran Canaria&rdquo;. The mapping turns the code into one identifier per place, so
+          every figure about a town hangs on the same node.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">Meaning written down, not assumed.</span> The shapes say what
+          a province and a town carry and of what type, and that a rent index or a position may be missing, because
+          the sources do not give one everywhere. The mapping is written against them: fossil reads the shapes as its
+          types. Where a standard term exists it is used, schema.org&apos;s name, containedInPlace, latitude and
+          longitude; the rest is the example&apos;s own vocabulary, because the INE publishes none.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">A graph that explains itself.</span> The graph this page
+          downloads carries its shapes and an RML mapping from every column to the term it stands for, so whoever
+          takes the files knows what <code>vacant</code> means without this page.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">Relations you can select.</span> A town is linked to its
+          province and has a place, so the map in step 3 is the graph itself. Draw around a region and the figures
+          follow, computed in your browser over the same files, with no server.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">Checkable end to end.</span> The sources are pinned by their
+          sha256 in{" "}
+          <a className={link} href="https://github.com/Kanzo-Tech/keasy/tree/main/infra/dev/examples/housing" rel="noreferrer" target="_blank">
+            keasy&apos;s housing example
+          </a>
+          , and so is what is derived from them.{" "}
+          <a className={link} href="https://github.com/Kanzo-Tech/keasy.github.io/blob/main/data/stories/housing/checks.sql" rel="noreferrer" target="_blank">
+            The checks
+          </a>{" "}
+          fail when a sentence on this page stops being true of the graph, and the video above is recorded by
+          keasy&apos;s own end-to-end tests, not edited.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 const RENT_ROSE: Pattern = [{ as: "town", type: "Municipality", where: "rentIndex >= 130" }];
 const ONE_PROVINCE = (name: string): Pattern => [{ as: "province", type: "Province", where: `name = '${name}'` }];
 const ONE_CITY = (name: string): Pattern => [{ as: "town", type: "Municipality", where: `name = '${name}'` }];
@@ -403,6 +459,8 @@ export function HousingStory() {
         </Step>
 
         <HowItWasBuilt />
+
+        <WhatKeasyGave />
 
         <Conclusions />
       </div>
