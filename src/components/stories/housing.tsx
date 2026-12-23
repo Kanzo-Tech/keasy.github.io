@@ -36,7 +36,7 @@ const STORY = "housing";
 
 const CENSUS: Source = {
   label: "INE, Census 2021, table 59531",
-  href: "https://www.ine.es/jaxiT3/Tabla.htm?t=59531",
+  href: "https://www.ine.es/jaxi/Tabla.htm?tpx=59531&L=0",
   reference: "1 January 2021",
   retrieved: "21 Dec 2026",
 };
