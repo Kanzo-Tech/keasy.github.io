@@ -161,12 +161,6 @@ const copy: HousingCopy = {
         tramo para ver sus municipios.
       </>
     ),
-    band: (lower) =>
-      lower <= 25
-        ? "menos de 30"
-        : lower >= 45
-          ? "45 o más"
-          : `${lower}–${lower + 5}`,
     axis: {
       x: "renta neta media por hogar, miles de €",
       y: "% de viviendas vacías",

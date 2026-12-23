@@ -162,12 +162,6 @@ const copy: HousingCopy = {
         band to see its towns.
       </>
     ),
-    band: (lower) =>
-      lower <= 25
-        ? "under 30"
-        : lower >= 45
-          ? "45 and over"
-          : `${lower}–${lower + 5}`,
     axis: {
       x: "mean net income per household, € thousand",
       y: "% of homes empty",

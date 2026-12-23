@@ -69,7 +69,8 @@ const sectors: Sector[] = [
   {
     icon: Landmark,
     title: "Public spending",
-    question: "Which contracts are split to stay just under the tender threshold?",
+    question:
+      "Which contracts are split to stay just under the tender threshold?",
     art: "lines",
     tint: "bg-chart-3/12",
     ink: "fill-chart-3",
@@ -107,8 +108,20 @@ function marks(art: Art, seed: number): Mark[] {
       return { x: i * 24, y: round(110 - h), w: 16, h, r: 3 };
     });
   if (art === "dots")
-    return Array.from({ length: 34 }, () => ({ x: round(rnd() * 250), y: round(rnd() * 100), w: 9, h: 9, r: 4.5 }));
-  return Array.from({ length: 5 }, (_, i) => ({ x: round(rnd() * 40), y: 10 + i * 22, w: round(140 + rnd() * 120), h: 8, r: 4 }));
+    return Array.from({ length: 34 }, () => ({
+      x: round(rnd() * 250),
+      y: round(rnd() * 100),
+      w: 9,
+      h: 9,
+      r: 4.5,
+    }));
+  return Array.from({ length: 5 }, (_, i) => ({
+    x: round(rnd() * 40),
+    y: 10 + i * 22,
+    w: round(140 + rnd() * 120),
+    h: 8,
+    r: 4,
+  }));
 }
 
 export const UseCases = () => {
@@ -152,8 +165,8 @@ export const UseCases = () => {
             </h2>
             <p className="text-muted-foreground leading-snug">
               Data spread over many files and many hands, and experts who need
-              answers without a data team in between. One data story per
-              sector, soon.
+              answers without a data team in between. One data story per sector,
+              soon.
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -201,9 +214,15 @@ export const UseCases = () => {
   );
 };
 
-function SectorCard({ sector: { icon: Icon, title, question, story, art, tint, ink }, seed }: { sector: Sector; seed: number }) {
+function SectorCard({
+  sector: { icon: Icon, title, question, story, art, tint, ink },
+  seed,
+}: {
+  sector: Sector;
+  seed: number;
+}) {
   const card = (
-    <article className="bg-card flex h-80 w-68 flex-col overflow-hidden rounded-box border">
+    <article className="bg-card rounded-box flex h-80 w-68 flex-col overflow-hidden border">
       <div className={`relative h-32 shrink-0 ${tint}`}>
         <span className="bg-background text-primary absolute top-3.5 left-3.5 z-10 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-xs">
           <span className="bg-primary size-1.5 rounded-full" />
@@ -232,7 +251,10 @@ function SectorCard({ sector: { icon: Icon, title, question, story, art, tint, i
   );
   if (!story) return card;
   return (
-    <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${story}`} className="block rounded-box transition-shadow hover:shadow-md">
+    <a
+      href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${story}`}
+      className="rounded-box block transition-shadow hover:shadow-md"
+    >
       {card}
     </a>
   );

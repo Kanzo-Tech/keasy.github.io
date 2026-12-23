@@ -46,8 +46,8 @@ export const Features = () => {
             Built for the people who know the data
           </h2>
           <p className="text-muted-foreground leading-snug">
-            The people closest to the data are often the furthest from it.
-            Keasy closes that gap — without giving up control.
+            The people closest to the data are often the furthest from it. Keasy
+            closes that gap — without giving up control.
           </p>
         </div>
 
@@ -57,7 +57,7 @@ export const Features = () => {
             {items.map((item, i) => (
               <div key={i} className="flex flex-1 max-lg:flex-col">
                 <div className="flex flex-1 flex-col gap-4 p-6 xl:p-8">
-                  <div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-field">
+                  <div className="bg-primary/10 text-primary rounded-field flex size-10 items-center justify-center">
                     <item.icon className="size-5" />
                   </div>
                   <h3 className="text-lg font-semibold tracking-tight">

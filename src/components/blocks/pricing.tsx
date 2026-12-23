@@ -60,9 +60,8 @@ export const Pricing = ({ className }: { className?: string }) => {
             Pricing
           </h2>
           <p className="text-muted-foreground mx-auto max-w-xl leading-snug text-balance">
-            Use Keasy for free with your whole team. Upgrade to enable
-            unlimited issues, enhanced security controls, and additional
-            features.
+            Use Keasy for free with your whole team. Upgrade to enable unlimited
+            issues, enhanced security controls, and additional features.
           </p>
         </div>
 

@@ -94,6 +94,9 @@ export const perTouristFlat = sql`${sum(field("town", "vacant"))} / ${sum(field(
  * needs equal numbers of towns per bar.
  */
 const incomeBand = sql`least(greatest(floor(${field("town", "householdIncome")} / 5000) * 5, 25), 45)`;
+/** A band's label on the axis: the same in both languages, `< 30`, `30–35` … `≥ 45`. */
+const band = (lower: number) =>
+  lower <= 25 ? "< 30" : lower >= 45 ? "≥ 45" : `${lower}–${lower + 5}`;
 
 // What each step asks of the graph, shown under its chart. The pattern is what the chart reads;
 // the SQL is what the figures compute over it.
@@ -158,7 +161,6 @@ export interface HousingCopy {
     kicker: string;
     title: ReactNode;
     body: ReactNode;
-    band: (lower: number) => string;
     axis: { x: string; y: string };
     note: string;
   };
@@ -275,7 +277,6 @@ export function HousingStory({
 }) {
   const { pct, whole } = formats(locale);
   const { census, tenure, income, rent, tourist, places } = copy.sources;
-  const band = (lower: number) => copy.income.band(lower);
   return (
     <StoryEngine locale={locale} story={STORY}>
       <div className="flex flex-col gap-20">
@@ -407,7 +408,7 @@ export function HousingStory({
           </div>
           <ChartRoot
             height={420}
-            margin={{ top: 4, right: 24, bottom: 32, left: 200 }}
+            margin={{ top: 4, right: 24, bottom: 32, left: 170 }}
             relation={BIG_CITIES}
           >
             <ChartBarX

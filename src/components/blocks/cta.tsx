@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export const CTA = () => {
   return (
     <section id="contact" className="container">
-      <div className="bg-primary text-primary-foreground relative overflow-hidden rounded-box px-6 py-14 md:px-14 md:py-20">
+      <div className="bg-primary text-primary-foreground rounded-box relative overflow-hidden px-6 py-14 md:px-14 md:py-20">
         <div
           aria-hidden
           className="bg-primary-foreground/10 absolute -top-24 -right-24 size-72 rounded-full blur-3xl"

@@ -89,7 +89,10 @@ export const FAQ = ({
             )}
             <p className="text-muted-foreground max-w-md leading-snug lg:mx-auto">
               If you can't find what you're looking for,{" "}
-              <a href="mailto:contact@kanzo.tech" className="underline underline-offset-4">
+              <a
+                href="mailto:contact@kanzo.tech"
+                className="underline underline-offset-4"
+              >
                 get in touch
               </a>
               .

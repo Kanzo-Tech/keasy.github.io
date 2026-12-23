@@ -37,9 +37,8 @@ export const Capabilities = () => {
             From a question to an answer, in a few clicks
           </h2>
           <p className="text-muted-foreground leading-snug lg:pl-10">
-            Your data stops being a pile of files and becomes one connected
-            body of knowledge. Four steps, all in your browser, all on your
-            own.
+            Your data stops being a pile of files and becomes one connected body
+            of knowledge. Four steps, all in your browser, all on your own.
           </p>
         </div>
 
@@ -78,8 +77,8 @@ export const Capabilities = () => {
 
         <p className="font-display mx-auto mt-12 max-w-3xl text-center text-xl leading-snug font-medium text-balance md:text-2xl lg:mt-16">
           <span className="text-primary">One filter, everywhere.</span> A click
-          on a chart, a lasso on the graph, a window of time, an answer from
-          Ask or a rule — each narrows every other view at once.
+          on a chart, a lasso on the graph, a window of time, an answer from Ask
+          or a rule — each narrows every other view at once.
         </p>
       </div>
     </section>

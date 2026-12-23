@@ -29,8 +29,8 @@ export const Hero = () => {
         </h1>
 
         <p className="text-muted-foreground mt-5 max-w-2xl text-lg text-balance md:text-xl">
-          Connect it where it lives. Every column a chart, every click a
-          filter, every question a query you can see.
+          Connect it where it lives. Every column a chart, every click a filter,
+          every question a query you can see.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -62,10 +62,18 @@ const split = <T,>(items: T[], n: number): T[][] => {
   const size = Math.floor(items.length / n);
   const longer = items.length % n;
   let at = 0;
-  return Array.from({ length: n }, (_, i) => items.slice(at, (at += size + (i < longer ? 1 : 0))));
+  return Array.from({ length: n }, (_, i) =>
+    items.slice(at, (at += size + (i < longer ? 1 : 0))),
+  );
 };
 
-const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string) => void }) => {
+const DemoTabs = ({
+  active,
+  onSelect,
+}: {
+  active: string;
+  onSelect: (id: string) => void;
+}) => {
   const list = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState(1);
 
@@ -74,10 +82,14 @@ const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string)
     if (!el) return;
     const fit = () => {
       const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
-      const widths = [...el.querySelectorAll<HTMLElement>("[role=tab]")].map((t) => t.offsetWidth);
+      const widths = [...el.querySelectorAll<HTMLElement>("[role=tab]")].map(
+        (t) => t.offsetWidth,
+      );
       for (let n = 1; n <= widths.length; n++) {
         const fits = split(widths, n).every(
-          (row) => row.reduce((a, b) => a + b, 0) + gap * (row.length - 1) <= el.clientWidth,
+          (row) =>
+            row.reduce((a, b) => a + b, 0) + gap * (row.length - 1) <=
+            el.clientWidth,
         );
         if (fits || n === widths.length) return setRows(n);
       }
@@ -89,9 +101,18 @@ const DemoTabs = ({ active, onSelect }: { active: string; onSelect: (id: string)
   }, []);
 
   return (
-    <div ref={list} role="tablist" aria-label="Product demos" className="mb-6 flex flex-col items-center gap-2">
+    <div
+      ref={list}
+      role="tablist"
+      aria-label="Product demos"
+      className="mb-6 flex flex-col items-center gap-2"
+    >
       {split(DEMOS, rows).map((row, i) => (
-        <div key={i} role="none" className="flex flex-wrap justify-center gap-2">
+        <div
+          key={i}
+          role="none"
+          className="flex flex-wrap justify-center gap-2"
+        >
           {row.map((d) => (
             <button
               key={d.id}
@@ -150,7 +171,8 @@ function DemoPlayer({ demo }: { demo: Demo }) {
   };
 
   const enlarge = () => {
-    const v = videos.current.get(demo.id) as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | undefined;
+    const v = videos.current.get(demo.id) as
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | undefined;
     if (!v) return;
     if (v.requestFullscreen) void v.requestFullscreen();
     else v.webkitEnterFullscreen?.(); // iOS Safari has no Fullscreen API on elements, only on video.
@@ -162,7 +184,7 @@ function DemoPlayer({ demo }: { demo: Demo }) {
         aria-hidden
         className="bg-primary/15 dark:bg-primary/20 absolute -inset-x-6 -inset-y-8 -z-10 rounded-[3rem] blur-3xl md:-inset-x-12"
       />
-      <div className="bg-card overflow-hidden rounded-box border shadow-xl">
+      <div className="bg-card rounded-box overflow-hidden border shadow-xl">
         <div className="bg-muted/60 flex h-9 items-center gap-1.5 border-b px-3">
           <span className="bg-border size-2.5 rounded-full" />
           <span className="bg-border size-2.5 rounded-full" />
@@ -172,7 +194,7 @@ function DemoPlayer({ demo }: { demo: Demo }) {
             onClick={enlarge}
             aria-label="Watch full screen"
             title="Watch full screen"
-            className="text-muted-foreground hover:text-foreground ml-auto rounded-selector p-1 transition-colors"
+            className="text-muted-foreground hover:text-foreground rounded-selector ml-auto p-1 transition-colors"
           >
             <Maximize2 className="size-3.5" />
           </button>
@@ -199,14 +221,17 @@ function DemoPlayer({ demo }: { demo: Demo }) {
                   if (d.id === demo.id) setWarm(true);
                 }}
                 onDurationChange={(e) => {
-                  if (d.id === demo.id) setDuration(e.currentTarget.duration || 0);
+                  if (d.id === demo.id)
+                    setDuration(e.currentTarget.duration || 0);
                 }}
                 onTimeUpdate={(e) => {
                   if (d.id === demo.id) setTime(e.currentTarget.currentTime);
                 }}
                 className={cn(
                   "absolute inset-0 size-full object-cover transition-opacity duration-300",
-                  d.id === demo.id ? "opacity-100" : "pointer-events-none opacity-0",
+                  d.id === demo.id
+                    ? "opacity-100"
+                    : "pointer-events-none opacity-0",
                 )}
               />
             ))
@@ -227,7 +252,13 @@ function DemoPlayer({ demo }: { demo: Demo }) {
         </div>
       </div>
 
-      <Chapters demo={demo} side={side} time={time} duration={duration} onSeek={seek} />
+      <Chapters
+        demo={demo}
+        side={side}
+        time={time}
+        duration={duration}
+        onSeek={seek}
+      />
 
       <div className="mx-auto mt-14 flex max-w-3xl flex-col items-center gap-3.5 text-center">
         <span className="bg-primary/10 text-primary rounded-full px-2.5 py-1 text-xs font-semibold tracking-wider uppercase">
@@ -258,7 +289,10 @@ function Chapters({
   onSeek: (start: number) => void;
 }) {
   const starts = demo.steps.map((step) => startOf(step, side));
-  const current = Math.max(0, starts.findLastIndex((start) => start <= time + 0.05));
+  const current = Math.max(
+    0,
+    starts.findLastIndex((start) => start <= time + 0.05),
+  );
   // The last chapter runs to the end of the video, which only the element knows; until it does, it
   // is as long as the others on average.
   const ends = starts.map((_, i) =>
@@ -276,7 +310,11 @@ function Chapters({
         {demo.steps.map((step, i) => {
           const length = ends[i] - starts[i];
           const progress =
-            i < current ? 1 : i > current ? 0 : Math.min(1, Math.max(0, (time - starts[i]) / length));
+            i < current
+              ? 1
+              : i > current
+                ? 0
+                : Math.min(1, Math.max(0, (time - starts[i]) / length));
           return (
             <button
               key={step.text}

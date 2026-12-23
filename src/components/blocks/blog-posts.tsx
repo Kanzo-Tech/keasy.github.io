@@ -46,7 +46,9 @@ const BlogPosts = ({ posts }: { posts: any[] }) => {
                           src={post.data.authorImage}
                           alt={post.data.title}
                         />
-                        <AvatarFallback>{post.data.authorName?.charAt(0) ?? "K"}</AvatarFallback>
+                        <AvatarFallback>
+                          {post.data.authorName?.charAt(0) ?? "K"}
+                        </AvatarFallback>
                       </Avatar>
                       <span className="text-sm font-medium">
                         {post.data.authorName}
