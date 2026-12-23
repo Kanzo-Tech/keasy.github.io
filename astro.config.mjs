@@ -7,8 +7,10 @@ import { defineConfig } from "astro/config";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://kanzo-tech.github.io",
-  base: "/keasy.github.io",
+  // Served from the root of its own domain: GitHub Pages' custom domain, set in the repository's
+  // Settings → Pages, with a CNAME `keasy` → `kanzo-tech.github.io` at kanzo.tech's DNS. Every
+  // path goes through `url()` or BASE_URL, so a base would still work if the domain went.
+  site: "https://keasy.kanzo.tech",
   integrations: [mdx(), sitemap(), react()],
   output: "static",
   // English keeps its URLs; Spanish is under /es/ (src/i18n/ui.ts says why).
