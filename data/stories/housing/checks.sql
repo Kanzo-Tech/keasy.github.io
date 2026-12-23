@@ -50,7 +50,7 @@ SELECT count(*) AS towns_with_asterisk FROM towns WHERE ineAsterisk;
 -- What the prose says in words, checked here because no chart on the page computes it. Each one
 -- fails the run when the graph stops saying it, and the sentence has to change with it.
 
--- Step 2: "Galicia and inland Spain lead; Madrid, Barcelona and the Basque provinces are at the
+-- Step 1: "Lugo and Ourense lead" by share; Madrid, Barcelona and the Basque provinces are at the
 -- bottom" by share, and "Barcelona has more empty homes than any other province, and Madrid is third".
 SELECT CASE WHEN list_sort(list(name) FILTER (WHERE share_rank <= 2)) = ['Lugo', 'Ourense']
              AND list_sort(list(name) FILTER (WHERE share_rank >= 48))
@@ -67,7 +67,7 @@ SELECT CASE WHEN s BETWEEN 30 AND 36.5 THEN 'unpublished towns: ' || round(s, 1)
 FROM (SELECT 100.0 * ((SELECT sum(vacant) FROM provinces) - sum(vacant))
                    / ((SELECT sum(dwellings) FROM provinces) - sum(dwellings)) s FROM towns);
 
--- Conclusion 1: "more than half of them are in the towns of over 10,000 people where the INE
+-- Step 1 and the opinion: "more than half of them are in the towns of over 10,000 people where the INE
 -- measures rent".
 SELECT CASE WHEN 2 * sum(vacant) > (SELECT sum(vacant) FROM provinces)
   THEN 'rent towns hold ' || round(100.0 * sum(vacant) / (SELECT sum(vacant) FROM provinces), 1) || '% of empty homes'
@@ -99,3 +99,27 @@ SELECT CASE WHEN (SELECT count(*) FROM provinces WHERE latitude IS NULL OR longi
   THEN 'map: 52 provinces and ' || count(latitude) || ' towns placed, ' || count(*) FILTER (WHERE latitude IS NULL) || ' with no point'
   ELSE error('the map''s coordinates are not what the page says') END AS check_map
 FROM towns;
+
+-- The limits box and step 1's note: the INE publishes 3,139 towns, and households by tenure for 151
+-- of them; every one has an income.
+SELECT CASE WHEN count(*) = 3139 AND count(householdIncome) = 3139 AND count(rentedHouseholds) = 151
+  THEN 'towns: 3139 published, all with an income, 151 with households by tenure'
+  ELSE error('the towns published, with an income or by tenure, are not 3139 and 151') END AS check_counts
+FROM towns;
+
+-- Step 2: "where households earn least, three times as many homes stand empty" (under €30,000
+-- against €45,000 or more), and the note's "a correlation of −0.45".
+SELECT CASE WHEN round(poor / rich) = 3 AND r = -0.45
+  THEN 'income: ' || round(poor, 1) || '% empty under 30k, ' || round(rich, 1) || '% at 45k or more; r = ' || r
+  ELSE error('step 2''s "three times" or its correlation no longer holds') END AS check_income
+FROM (SELECT 100.0 * sum(vacant) FILTER (WHERE householdIncome < 30000) / sum(dwellings) FILTER (WHERE householdIncome < 30000) poor,
+             100.0 * sum(vacant) FILTER (WHERE householdIncome >= 45000) / sum(dwellings) FILTER (WHERE householdIncome >= 45000) rich,
+             round(corr(householdIncome, vacant / dwellings), 2) r
+      FROM towns);
+
+-- Step 3 draws the big cities by empty homes per 100 renting households: each must have its
+-- households by tenure, or its bar would silently vanish.
+SELECT CASE WHEN count(*) FILTER (WHERE rentedHouseholds IS NULL) = 0
+  THEN 'every big city has its renting households: ' || count(*)
+  ELSE error('a big city has no households by tenure') END AS check_renting
+FROM towns WHERE dwellings >= 150000;

@@ -17,6 +17,14 @@ property_groups:
         data_type: int64
         is_primary: false
         is_nullable: true
+      - name: householdIncome
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: households
+        data_type: int64
+        is_primary: false
+        is_nullable: true
       - name: ineAsterisk
         data_type: bool
         is_primary: false
@@ -27,6 +35,10 @@ property_groups:
         is_nullable: true
       - name: rentIndex
         data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: rentedHouseholds
+        data_type: int64
         is_primary: false
         is_nullable: true
       - name: touristDwellings
