@@ -25,6 +25,14 @@ property_groups:
         data_type: int64
         is_primary: false
         is_nullable: true
+      - name: latitude
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: longitude
+        data_type: double
+        is_primary: false
+        is_nullable: true
       - name: name
         data_type: string
         is_primary: false

@@ -35,7 +35,8 @@ SELECT CASE WHEN count(*) = 0 THEN 'no province is exceeded by its towns'
 FROM (SELECT left(code, 2) AS province, sum(vacant) v, sum(dwellings) d FROM towns GROUP BY 1) m
 JOIN provinces p ON p.code = m.province WHERE m.v > p.vacant OR m.d > p.dwellings;
 
--- What the INE leaves out at town level: the page says it beside every town figure.
+-- What the INE leaves out at town level (towns of 1,000 inhabitants or fewer): the page says it
+-- beside every town figure.
 SELECT count(*) AS published_towns, min(dwellings) AS smallest_published,
        (SELECT sum(vacant) FROM provinces) - sum(vacant) AS vacant_in_unpublished_towns
 FROM towns;
@@ -45,3 +46,56 @@ SELECT count(*) AS towns_with_rent_index FROM towns WHERE rentIndex IS NOT NULL;
 
 -- Open question: what the INE's asterisk after a name means. Not published until it is known.
 SELECT count(*) AS towns_with_asterisk FROM towns WHERE ineAsterisk;
+
+-- What the prose says in words, checked here because no chart on the page computes it. Each one
+-- fails the run when the graph stops saying it, and the sentence has to change with it.
+
+-- Step 2: "Galicia and inland Spain lead; Madrid, Barcelona and the Basque provinces are at the
+-- bottom" by share, and "Barcelona has more empty homes than any other province, and Madrid is third".
+SELECT CASE WHEN list_sort(list(name) FILTER (WHERE share_rank <= 2)) = ['Lugo', 'Ourense']
+             AND list_sort(list(name) FILTER (WHERE share_rank >= 48))
+                 = ['Araba/Álava', 'Barcelona', 'Bizkaia', 'Gipuzkoa', 'Madrid']
+             AND max(name) FILTER (WHERE count_rank = 1) = 'Barcelona'
+             AND max(name) FILTER (WHERE count_rank = 3) = 'Madrid'
+  THEN 'step 2 reads as the page says' ELSE error('step 2''s sentence no longer holds') END AS check_step2
+FROM (SELECT name, rank() OVER (ORDER BY vacant / dwellings DESC) share_rank,
+             rank() OVER (ORDER BY vacant DESC) count_rank FROM provinces);
+
+-- Step 2's note: the towns the INE leaves out have "about a third" of their homes empty.
+SELECT CASE WHEN s BETWEEN 30 AND 36.5 THEN 'unpublished towns: ' || round(s, 1) || '% empty'
+  ELSE error('the unpublished towns are not about a third empty: ' || s) END AS check_unpublished
+FROM (SELECT 100.0 * ((SELECT sum(vacant) FROM provinces) - sum(vacant))
+                   / ((SELECT sum(dwellings) FROM provinces) - sum(dwellings)) s FROM towns);
+
+-- Conclusion 1: "more than half of them are in the towns of over 10,000 people where the INE
+-- measures rent".
+SELECT CASE WHEN 2 * sum(vacant) > (SELECT sum(vacant) FROM provinces)
+  THEN 'rent towns hold ' || round(100.0 * sum(vacant) / (SELECT sum(vacant) FROM provinces), 1) || '% of empty homes'
+  ELSE error('the rent towns do not hold more than half the empty homes') END AS check_half
+FROM towns WHERE rentIndex IS NOT NULL;
+
+-- Step 4: "the tie is weak ... a correlation of −0.21".
+SELECT CASE WHEN round(corr(rentIndex, vacant / dwellings), 2) = -0.21 THEN 'rent and empty share: r = -0.21'
+  ELSE error('the correlation the note quotes is not -0.21') END AS check_correlation
+FROM towns WHERE rentIndex IS NOT NULL;
+
+-- "Even where rents rose most, one home in ten stands shut", and "in every one of those towns,
+-- empty homes outnumber tourist flats"; the same for the big cities of step 5.
+SELECT CASE WHEN round(100.0 * sum(vacant) / sum(dwellings)) = 10 AND count(*) FILTER (WHERE vacant <= touristDwellings) = 0
+  THEN 'rent risen 30% or more: ' || round(100.0 * sum(vacant) / sum(dwellings), 1) || '% empty, every town more empty homes than tourist flats'
+  ELSE error('the towns where rent rose most do not read as the page says') END AS check_rent_rose
+FROM towns WHERE rentIndex >= 130;
+SELECT CASE WHEN count(*) FILTER (WHERE vacant <= touristDwellings) = 0
+  THEN 'every big city has more empty homes than tourist flats'
+  ELSE error('a big city has as many tourist flats as empty homes') END AS check_big_cities
+FROM towns WHERE dwellings >= 150000;
+
+-- The map: every province is placed, a town is placed unless the IGN marks no capital for it (26),
+-- and every point is in Spain (the Canaries to Menorca, Ceuta and Melilla to Estaca de Bares).
+SELECT CASE WHEN (SELECT count(*) FROM provinces WHERE latitude IS NULL OR longitude IS NULL) = 0
+             AND count(*) FILTER (WHERE latitude IS NULL) = 26
+             AND count(*) FILTER (WHERE (latitude IS NULL) <> (longitude IS NULL)) = 0
+             AND bool_and(latitude BETWEEN 27.6 AND 43.8 AND longitude BETWEEN -18.2 AND 4.4)
+  THEN 'map: 52 provinces and ' || count(latitude) || ' towns placed, ' || count(*) FILTER (WHERE latitude IS NULL) || ' with no point'
+  ELSE error('the map''s coordinates are not what the page says') END AS check_map
+FROM towns;

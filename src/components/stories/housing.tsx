@@ -36,7 +36,7 @@ const STORY = "housing";
 
 const CENSUS: Source = {
   label: "INE, Census 2021, table 59531",
-  href: "https://www.ine.es/jaxiT3/Tabla.htm?t=59531",
+  href: "https://www.ine.es/jaxi/Tabla.htm?tpx=59531&L=0",
   reference: "1 January 2021",
   retrieved: "21 Dec 2026",
 };
@@ -45,6 +45,12 @@ const RENT: Source = {
   href: "https://www.ine.es/jaxiT3/Tabla.htm?t=59060",
   reference: "2024, 2015 = 100",
   retrieved: "21 Dec 2026",
+};
+const PLACES: Source = {
+  label: "IGN, Nomenclátor Geográfico de Municipios y Entidades de Población, population nuclei",
+  href: "https://api-features.ign.es/collections/nuc",
+  reference: "capitals of towns and provinces",
+  retrieved: "23 Dec 2026",
 };
 const TOURIST: Source = {
   label: "INE, Tourist dwellings in Spain (experimental), table 39363",
@@ -69,7 +75,7 @@ SUM(province.vacant), 100 * SUM(province.vacant) / SUM(province.dwellings)`,
   byProvince: `MATCH (province:Province)
 x = 100 * province.vacant / province.dwellings, y = province.name`,
   graph: `MATCH (town:Municipality)-[:containedInPlace]->(province:Province)
-the canvas draws every vertex and edge; the figures sum town.vacant over what is selected`,
+x = longitude, y = latitude; the figures sum town.vacant over what is selected`,
   rentTowns: `MATCH (town:Municipality WHERE rentIndex IS NOT NULL)
 x = town.rentIndex, y = 100 * town.vacant / town.dwellings`,
   bigCities: `MATCH (town:Municipality WHERE dwellings >= 150000)
@@ -156,6 +162,62 @@ function HowItWasBuilt() {
   );
 }
 
+/**
+ * What the graph made possible that a spreadsheet and a chart would not, each point something the
+ * reader can open: the identifiers, the shapes and mapping folded above, the checks, the demo. Kept
+ * to what is true of this story's graph; a claim about keasy in general belongs on its own pages.
+ */
+function WhatKeasyGave() {
+  const link = "underline underline-offset-2 hover:text-foreground";
+  return (
+    <section className="flex flex-col gap-4 border-t pt-10">
+      <h2 className="font-display text-2xl tracking-tight md:text-3xl">What keasy and semantics gave this story</h2>
+      <p className="text-muted-foreground max-w-2xl leading-relaxed">
+        A data story is usually a spreadsheet and a chart. This one is a graph, and each of these comes from that.
+      </p>
+      <ul className="text-muted-foreground flex max-w-2xl list-disc flex-col gap-4 ps-5 leading-relaxed">
+        <li>
+          <span className="text-foreground font-medium">One place, one identity.</span> The census, the rent index,
+          the tourist count and the IGN&apos;s gazetteer are four publications that agree on one thing, the INE&apos;s
+          code for each town, and not on its name: the census writes &ldquo;Palmas de Gran Canaria (Las)&rdquo;, the
+          IGN &ldquo;Las Palmas de Gran Canaria&rdquo;. The mapping turns the code into one identifier per place, so
+          every figure about a town hangs on the same node.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">Meaning written down, not assumed.</span> The shapes say what
+          a province and a town carry and of what type, and that a rent index or a position may be missing, because
+          the sources do not give one everywhere. The mapping is written against them: fossil reads the shapes as its
+          types. Where a standard term exists it is used, schema.org&apos;s name, containedInPlace, latitude and
+          longitude; the rest is the example&apos;s own vocabulary, because the INE publishes none.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">A graph that explains itself.</span> The graph this page
+          downloads carries its shapes and an RML mapping from every column to the term it stands for, so whoever
+          takes the files knows what <code>vacant</code> means without this page.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">Relations you can select.</span> A town is linked to its
+          province and has a place, so the map in step 3 is the graph itself. Draw around a region and the figures
+          follow, computed in your browser over the same files, with no server.
+        </li>
+        <li>
+          <span className="text-foreground font-medium">Checkable end to end.</span> The sources are pinned by their
+          sha256 in{" "}
+          <a className={link} href="https://github.com/Kanzo-Tech/keasy/tree/main/infra/dev/examples/housing" rel="noreferrer" target="_blank">
+            keasy&apos;s housing example
+          </a>
+          , and so is what is derived from them.{" "}
+          <a className={link} href="https://github.com/Kanzo-Tech/keasy.github.io/blob/main/data/stories/housing/checks.sql" rel="noreferrer" target="_blank">
+            The checks
+          </a>{" "}
+          fail when a sentence on this page stops being true of the graph, and the video above is recorded by
+          keasy&apos;s own end-to-end tests, not edited.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 const RENT_ROSE: Pattern = [{ as: "town", type: "Municipality", where: "rentIndex >= 130" }];
 const ONE_PROVINCE = (name: string): Pattern => [{ as: "province", type: "Province", where: `name = '${name}'` }];
 const ONE_CITY = (name: string): Pattern => [{ as: "town", type: "Municipality", where: `name = '${name}'` }];
@@ -174,11 +236,14 @@ function Conclusions() {
         <h2 className="font-display text-2xl tracking-tight md:text-3xl">What the data say</h2>
         <ol className="text-muted-foreground flex max-w-2xl list-decimal flex-col gap-4 ps-5 leading-relaxed">
           <li>
-            <span className="text-foreground font-medium">Spain is not short of homes: it has them somewhere else.</span>{" "}
+            <span className="text-foreground font-medium">Empty homes are everywhere, not only in the emptied countryside.</span>{" "}
             <Read format={whole} relation={PROVINCES} value={sum("province.vacant")} /> homes stand empty,{" "}
-            <Read format={pct} relation={PROVINCES} value={share("province")} /> of all of them. But Ourense has{" "}
+            <Read format={pct} relation={PROVINCES} value={share("province")} /> of all of them. Ourense has{" "}
             <Read format={pct} relation={ONE_PROVINCE("Ourense")} value={share("province")} /> of its homes empty, and Madrid{" "}
-            <Read format={pct} relation={ONE_PROVINCE("Madrid")} value={share("province")} />.
+            <Read format={pct} relation={ONE_PROVINCE("Madrid")} value={share("province")} />, but more than half of them,{" "}
+            <Read format={whole} relation={RENT_TOWNS} value={sum("town.vacant")} />, are in the{" "}
+            <Read format={whole} relation={RENT_TOWNS} value={count()} /> towns of over 10,000 people where the INE
+            measures rent.
           </li>
           <li>
             <span className="text-foreground font-medium">Where homes are short, homes still stand empty.</span> In the{" "}
@@ -187,28 +252,28 @@ function Conclusions() {
             <Read format={pct} relation={RENT_ROSE} value={share("town")} /> of their homes.
           </li>
           <li>
-            <span className="text-foreground font-medium">In the big cities, empty homes far outnumber tourist flats.</span> The{" "}
+            <span className="text-foreground font-medium">In the big cities, empty homes outnumber tourist flats.</span> The{" "}
             <Read format={whole} relation={BIG_CITIES} value={count()} /> cities of over 150,000 homes have{" "}
             <Read format={whole} relation={BIG_CITIES} value={sum("town.vacant")} /> empty homes and{" "}
             <Read format={whole} relation={BIG_CITIES} value={sum("town.touristDwellings")} /> tourist flats,{" "}
             <Read format={times} relation={BIG_CITIES} value={perFlat("town")} /> for each one. In Barcelona it is{" "}
             <Read format={times} relation={ONE_CITY("Barcelona")} value={perFlat("town")} />; in Málaga,{" "}
-            <Read format={times} relation={ONE_CITY("Málaga")} value={perFlat("town")} />.
+            <Read format={times} relation={ONE_CITY("Málaga")} value={perFlat("town")} />. The two counts are five years apart.
           </li>
           <li>
             <span className="text-foreground font-medium">“Empty” does not mean “available”.</span> The census reads the
-            electricity meter, so a ruin, an inheritance not yet shared out and a flat kept shut while its owner waits
-            all count the same. Nobody knows today how many of these homes could be lived in tomorrow.
+            electricity meter, so a home awaiting works, an inheritance not yet shared out and a flat kept shut while its
+            owner waits all count the same. The census cannot say how many of these homes could be lived in tomorrow.
           </li>
         </ol>
 
         <h2 className="font-display mt-6 text-2xl tracking-tight md:text-3xl">What we think</h2>
         <div className="text-muted-foreground flex max-w-2xl flex-col gap-4 leading-relaxed">
           <p>
-            A home is a right before it is an asset. The data on this page say that Spain&apos;s problem is not a lack of
-            homes, but a lack of them where people live and work, and that even there thousands stand shut. In the
-            most stretched cities, behind every tourist flat stand several empty homes. Public debate looks mostly at
-            the first; the data ask us to look at the second too.
+            A home is a right before it is an asset. The data on this page say that millions of homes stand empty, more
+            than half of them in towns of over 10,000 people, and that even where rents rose most, one home in ten
+            stands shut. In every one of those towns, empty homes outnumber tourist flats. Public debate looks mostly
+            at the tourist flats; the data ask us to look at the empty homes too.
           </p>
           <p>We propose four things.</p>
           <ol className="flex list-decimal flex-col gap-4 ps-5">
@@ -271,13 +336,19 @@ export function HousingStory() {
               <ChartStat format={whole} relation={PROVINCES} value={sum("province.occasional")} />
             </Figure>
           </div>
-          <SourceNote ask={ASKS.stock} sources={[CENSUS]} story={STORY} />
+          <SourceNote
+            ask={ASKS.stock}
+            note="The INE's first release, in June 2023, counted 3,837,328 empty homes; the table as the INE publishes it today counts the figure above, and this page reads the table."
+            sources={[CENSUS]}
+            story={STORY}
+          />
         </Step>
 
-        <Step n={2} title="Most of them are where nobody is looking for a flat">
+        <Step n={2} title="By share, the countryside leads; by number, the big cities">
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
-            The share of empty homes by province. Inland Spain and Galicia lead; the provinces of the
-            big cities are at the bottom. Pick a province to see its figures.
+            The share of empty homes by province. Galicia and inland Spain lead; Madrid, Barcelona and
+            the Basque provinces are at the bottom. In homes, it turns around: Barcelona has more empty
+            homes than any other province, and Madrid is third. Pick a province to see its figures.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Figure label="Empty homes in the provinces picked">
@@ -297,17 +368,18 @@ export function HousingStory() {
           </ChartRoot>
           <SourceNote
             ask={ASKS.byProvince}
-            note="Provinces, not towns: the INE publishes towns of 375 homes or more only, and the towns it leaves out are the emptiest. The 52 provinces add up to Spain's total exactly."
+            note="Provinces, not towns: the INE publishes towns of over 1,000 inhabitants only, and together the towns it leaves out have about a third of their homes empty. The 52 provinces (with Ceuta and Melilla) add up to Spain's total exactly."
             sources={[CENSUS]}
             story={STORY}
           />
         </Step>
 
-        <Step n={3} title="Every town is a node, inside its province">
+        <Step n={3} title="Every town is a node, on the map, inside its province">
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
             This is the graph the story is read from, as keasy draws it: 52 provinces and the 3,139
-            towns the INE publishes, each linked to its province. A node grows with its empty homes.
-            Draw around a cluster, or click a node, and the figures follow.
+            towns the INE publishes, each at the point the IGN gives for its capital and linked to its
+            province. A node grows with its empty homes. Draw around a region, or click a node, and the
+            figures follow.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             <Figure label="Towns selected">
@@ -321,10 +393,15 @@ export function HousingStory() {
             </Figure>
           </div>
           <HousingGraph />
-          <SourceNote ask={ASKS.graph} sources={[CENSUS]} story={STORY} />
+          <SourceNote
+            ask={ASKS.graph}
+            note="Where a place is comes from the IGN's gazetteer: the population nucleus it marks as capital of the town or of the province. For 26 towns it marks none, and they are left off the map rather than placed by a guess; the count under the map says how many are on it."
+            sources={[CENSUS, PLACES]}
+            story={STORY}
+          />
         </Step>
 
-        <Step n={4} title="Where rents rose most, fewer homes stand empty, but still many">
+        <Step n={4} title="Where rents rose most, slightly fewer homes stand empty, but still many">
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
             Every town of over 10,000 people: how much its rent has risen since 2015, against the share
             of its homes that stand empty. Drag over the chart to select towns; the figures follow.
@@ -353,7 +430,7 @@ export function HousingStory() {
           </ChartRoot>
           <SourceNote
             ask={ASKS.rentTowns}
-            note="The Basque Country and Navarre have no rent index: the INE builds it from the state income tax, which they do not collect. Second homes are mostly counted apart, as used only now and then (an intermittent meter); one barely ever visited may still read as empty, and the census cannot tell them apart."
+            note="The tie is weak: across these towns, the more rent rose, the lower the share empty, but only loosely (a correlation of −0.21). The Basque Country and Navarre have no rent index: the INE builds it from the state tax agency's records, and they collect their own taxes. Homes used only now and then are counted apart: 251 to 750 kWh a year, which the INE reads as one to three months of use. Second homes are likely among them, but the census does not say which home is what, and one used under fifteen days a year counts as empty."
             sources={[CENSUS, RENT]}
             story={STORY}
           />
@@ -394,6 +471,8 @@ export function HousingStory() {
         </Step>
 
         <HowItWasBuilt />
+
+        <WhatKeasyGave />
 
         <Conclusions />
       </div>
