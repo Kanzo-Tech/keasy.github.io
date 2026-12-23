@@ -90,3 +90,12 @@ SELECT CASE WHEN count(*) FILTER (WHERE vacant <= touristDwellings) = 0
   ELSE error('a big city has as many tourist flats as empty homes') END AS check_big_cities
 FROM towns WHERE dwellings >= 150000;
 
+-- The map: every province is placed, a town is placed unless the IGN marks no capital for it (26),
+-- and every point is in Spain (the Canaries to Menorca, Ceuta and Melilla to Estaca de Bares).
+SELECT CASE WHEN (SELECT count(*) FROM provinces WHERE latitude IS NULL OR longitude IS NULL) = 0
+             AND count(*) FILTER (WHERE latitude IS NULL) = 26
+             AND count(*) FILTER (WHERE (latitude IS NULL) <> (longitude IS NULL)) = 0
+             AND bool_and(latitude BETWEEN 27.6 AND 43.8 AND longitude BETWEEN -18.2 AND 4.4)
+  THEN 'map: 52 provinces and ' || count(latitude) || ' towns placed, ' || count(*) FILTER (WHERE latitude IS NULL) || ' with no point'
+  ELSE error('the map''s coordinates are not what the page says') END AS check_map
+FROM towns;

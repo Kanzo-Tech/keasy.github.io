@@ -46,6 +46,12 @@ const RENT: Source = {
   reference: "2024, 2015 = 100",
   retrieved: "21 Dec 2026",
 };
+const PLACES: Source = {
+  label: "IGN, Nomenclátor Geográfico de Municipios y Entidades de Población, population nuclei",
+  href: "https://api-features.ign.es/collections/nuc",
+  reference: "capitals of towns and provinces",
+  retrieved: "23 Dec 2026",
+};
 const TOURIST: Source = {
   label: "INE, Tourist dwellings in Spain (experimental), table 39363",
   href: "https://www.ine.es/jaxiT3/Tabla.htm?t=39363",
@@ -69,7 +75,7 @@ SUM(province.vacant), 100 * SUM(province.vacant) / SUM(province.dwellings)`,
   byProvince: `MATCH (province:Province)
 x = 100 * province.vacant / province.dwellings, y = province.name`,
   graph: `MATCH (town:Municipality)-[:containedInPlace]->(province:Province)
-the canvas draws every vertex and edge; the figures sum town.vacant over what is selected`,
+x = longitude, y = latitude; the figures sum town.vacant over what is selected`,
   rentTowns: `MATCH (town:Municipality WHERE rentIndex IS NOT NULL)
 x = town.rentIndex, y = 100 * town.vacant / town.dwellings`,
   bigCities: `MATCH (town:Municipality WHERE dwellings >= 150000)
@@ -368,11 +374,12 @@ export function HousingStory() {
           />
         </Step>
 
-        <Step n={3} title="Every town is a node, inside its province">
+        <Step n={3} title="Every town is a node, on the map, inside its province">
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
             This is the graph the story is read from, as keasy draws it: 52 provinces and the 3,139
-            towns the INE publishes, each linked to its province. A node grows with its empty homes.
-            Draw around a cluster, or click a node, and the figures follow.
+            towns the INE publishes, each at the point the IGN gives for its capital and linked to its
+            province. A node grows with its empty homes. Draw around a region, or click a node, and the
+            figures follow.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             <Figure label="Towns selected">
@@ -386,7 +393,12 @@ export function HousingStory() {
             </Figure>
           </div>
           <HousingGraph />
-          <SourceNote ask={ASKS.graph} sources={[CENSUS]} story={STORY} />
+          <SourceNote
+            ask={ASKS.graph}
+            note="Where a place is comes from the IGN's gazetteer: the population nucleus it marks as capital of the town or of the province. For 26 towns it marks none, and they are left off the map rather than placed by a guess; the count under the map says how many are on it."
+            sources={[CENSUS, PLACES]}
+            story={STORY}
+          />
         </Step>
 
         <Step n={4} title="Where rents rose most, slightly fewer homes stand empty, but still many">

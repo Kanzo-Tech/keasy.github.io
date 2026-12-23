@@ -11,8 +11,13 @@ import { useStory } from "./story-engine";
  * and the inspector beside it, on the step's selection. A click or a lasso on the canvas is a clause
  * the step's figures filter by, so the reader can draw around a province's towns and read their sum.
  *
- * Colour is the vertex type and size the empty homes, so a province is drawn among its towns and a
- * town with many empty homes stands out; the label is the INE's name.
+ * Drawn as a map: `x` and `y` are the vertices' own longitude and latitude, the IGN's point for each
+ * capital, so the data places the points and nothing simulates. A province sits on its capital city
+ * and its edges reach out to its towns. The few towns the IGN marks no capital for have no position;
+ * the legend and the counts say so, and nothing guesses one.
+ *
+ * Colour is the vertex type and size the empty homes, so a town with many empty homes stands out;
+ * the label is the INE's name.
  */
 export function HousingGraph() {
   const { engine, graph } = useStory();
@@ -20,7 +25,7 @@ export function HousingGraph() {
   const [failure, setFailure] = useState<unknown>(null);
   return (
     <div className="bg-card flex h-[32rem] w-full flex-col overflow-hidden rounded-lg border">
-      <GraphRoot engine={engine} filterBy={selection} graph={graph} onFailure={setFailure} r="vacant" title="name">
+      <GraphRoot engine={engine} filterBy={selection} graph={graph} onFailure={setFailure} r="vacant" title="name" x="longitude" y="latitude">
         <div className="flex min-h-0 flex-1">
           <GraphCanvas className="min-w-0 flex-1">
             <GraphToolbar className="absolute end-2 top-2 z-10" orientation="vertical" />
