@@ -52,28 +52,52 @@ export function StoryStep({ children }: { children: ReactNode }) {
  * uncompressed, or a graph large enough that whole reads cost more than the host's compression saves.
  */
 async function lend(e: Engine, story: string, url: string, paths: readonly string[]): Promise<string[]> {
+  let fetched = 0;
+  report({ step: "fetch", done: 0, of: paths.length });
   return Promise.all(
     paths.map(async (path) => {
       const name = `${story}/${path}`;
       const response = await fetch(`${url}/${path}`);
       if (!response.ok) throw new Error(`${path}: ${response.status} ${response.statusText}`);
       await e.registerFileBuffer(name, new Uint8Array(await response.arrayBuffer()));
+      report({ step: "fetch", done: ++fetched, of: paths.length });
       return name;
     }),
   );
+}
+
+/**
+ * Where the boot is, for the loading card: the engine starting, the graph's files arriving (each
+ * counted as it lands), then the graph attached. These are the boot's own steps, reported as they
+ * happen; nothing on the card is a timer pretending to progress.
+ */
+export type Stage = { step: "engine" } | { step: "fetch"; done: number; of: number } | { step: "attach" };
+let stage: Stage = { step: "engine" };
+const watchers = new Set<(s: Stage) => void>();
+function report(next: Stage) {
+  stage = next;
+  watchers.forEach((w) => w(next));
 }
 
 let attaching: Promise<Attached> | null = null;
 
 function boot(story: string): Promise<Attached> {
   attaching ??= (async () => {
+    report({ step: "engine" });
     const e = await engine();
     // Origin-qualified: DuckDB-WASM resolves a root-relative path in its own filesystem.
     const base = new URL(import.meta.env.BASE_URL.replace(/\/?$/, "/"), location.href);
     const url = new URL(`stories/${story}/graph`, base).href;
-    const graph = await attach(e, story, (paths) => lend(e, story, url, paths), {
-      entry: "graph.graph.yml",
-    });
+    const graph = await attach(
+      e,
+      story,
+      async (paths) => {
+        const names = await lend(e, story, url, paths);
+        report({ step: "attach" });
+        return names;
+      },
+      { entry: "graph.graph.yml" },
+    );
     return { engine: e, graph };
   })();
   // A failed attach is forgotten, so a reload of the island tries again.
@@ -86,6 +110,12 @@ function boot(story: string): Promise<Attached> {
 export function StoryEngine({ story, children }: { story: string; children: ReactNode }) {
   const [attached, setAttached] = useState<Attached | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [now, setNow] = useState<Stage>(stage);
+
+  useEffect(() => {
+    watchers.add(setNow);
+    return () => void watchers.delete(setNow);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -100,11 +130,49 @@ export function StoryEngine({ story, children }: { story: string; children: Reac
 
   if (failed)
     return <p className="text-destructive text-sm">The graph did not load in this browser: {failed}</p>;
-  if (!attached)
-    return (
-      <p className="text-muted-foreground text-sm" aria-live="polite">
-        Loading keasy's graph into your browser…
-      </p>
-    );
+  if (!attached) return <Loading stage={now} />;
   return <StoryContext.Provider value={attached}>{children}</StoryContext.Provider>;
+}
+
+const STEPS = [
+  { step: "engine", label: "Starting a database in your browser" },
+  { step: "fetch", label: "Fetching the graph keasy built" },
+  { step: "attach", label: "Reading provinces, towns and their links" },
+] as const;
+
+/**
+ * What the reader sees while the graph loads: the first step's figures as placeholders, so the
+ * page does not jump when they arrive, and the boot's three real steps ticking off beside them.
+ * The shimmer stops under Reduce Motion.
+ */
+function Loading({ stage: now }: { stage: Stage }) {
+  const at = STEPS.findIndex((s) => s.step === now.step);
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" aria-live="polite">
+      <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <div className="bg-card flex flex-col gap-3 rounded-box border p-4" key={i}>
+            <div className="bg-muted h-3 w-2/3 animate-pulse rounded motion-reduce:animate-none" />
+            <div className="bg-muted h-8 w-1/2 animate-pulse rounded motion-reduce:animate-none" />
+          </div>
+        ))}
+      </div>
+      <ol className="flex flex-col gap-2 text-sm">
+        {STEPS.map((s, i) => (
+          <li
+            className={i < at ? "text-foreground" : i === at ? "text-foreground font-medium" : "text-muted-foreground"}
+            key={s.step}
+          >
+            <span aria-hidden="true" className="inline-block w-5">
+              {i < at ? "✓" : i === at ? "•" : ""}
+            </span>
+            {s.label}
+            {i === at && now.step === "fetch" && now.of > 0 && (
+              <span className="text-muted-foreground"> · {now.done} of {now.of} files</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
