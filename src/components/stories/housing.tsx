@@ -174,11 +174,14 @@ function Conclusions() {
         <h2 className="font-display text-2xl tracking-tight md:text-3xl">What the data say</h2>
         <ol className="text-muted-foreground flex max-w-2xl list-decimal flex-col gap-4 ps-5 leading-relaxed">
           <li>
-            <span className="text-foreground font-medium">Spain is not short of homes: it has them somewhere else.</span>{" "}
+            <span className="text-foreground font-medium">Empty homes are everywhere, not only in the emptied countryside.</span>{" "}
             <Read format={whole} relation={PROVINCES} value={sum("province.vacant")} /> homes stand empty,{" "}
-            <Read format={pct} relation={PROVINCES} value={share("province")} /> of all of them. But Ourense has{" "}
+            <Read format={pct} relation={PROVINCES} value={share("province")} /> of all of them. Ourense has{" "}
             <Read format={pct} relation={ONE_PROVINCE("Ourense")} value={share("province")} /> of its homes empty, and Madrid{" "}
-            <Read format={pct} relation={ONE_PROVINCE("Madrid")} value={share("province")} />.
+            <Read format={pct} relation={ONE_PROVINCE("Madrid")} value={share("province")} />, but more than half of them,{" "}
+            <Read format={whole} relation={RENT_TOWNS} value={sum("town.vacant")} />, are in the{" "}
+            <Read format={whole} relation={RENT_TOWNS} value={count()} /> towns of over 10,000 people where the INE
+            measures rent.
           </li>
           <li>
             <span className="text-foreground font-medium">Where homes are short, homes still stand empty.</span> In the{" "}
@@ -187,28 +190,28 @@ function Conclusions() {
             <Read format={pct} relation={RENT_ROSE} value={share("town")} /> of their homes.
           </li>
           <li>
-            <span className="text-foreground font-medium">In the big cities, empty homes far outnumber tourist flats.</span> The{" "}
+            <span className="text-foreground font-medium">In the big cities, empty homes outnumber tourist flats.</span> The{" "}
             <Read format={whole} relation={BIG_CITIES} value={count()} /> cities of over 150,000 homes have{" "}
             <Read format={whole} relation={BIG_CITIES} value={sum("town.vacant")} /> empty homes and{" "}
             <Read format={whole} relation={BIG_CITIES} value={sum("town.touristDwellings")} /> tourist flats,{" "}
             <Read format={times} relation={BIG_CITIES} value={perFlat("town")} /> for each one. In Barcelona it is{" "}
             <Read format={times} relation={ONE_CITY("Barcelona")} value={perFlat("town")} />; in Málaga,{" "}
-            <Read format={times} relation={ONE_CITY("Málaga")} value={perFlat("town")} />.
+            <Read format={times} relation={ONE_CITY("Málaga")} value={perFlat("town")} />. The two counts are five years apart.
           </li>
           <li>
             <span className="text-foreground font-medium">“Empty” does not mean “available”.</span> The census reads the
-            electricity meter, so a ruin, an inheritance not yet shared out and a flat kept shut while its owner waits
-            all count the same. Nobody knows today how many of these homes could be lived in tomorrow.
+            electricity meter, so a home awaiting works, an inheritance not yet shared out and a flat kept shut while its
+            owner waits all count the same. The census cannot say how many of these homes could be lived in tomorrow.
           </li>
         </ol>
 
         <h2 className="font-display mt-6 text-2xl tracking-tight md:text-3xl">What we think</h2>
         <div className="text-muted-foreground flex max-w-2xl flex-col gap-4 leading-relaxed">
           <p>
-            A home is a right before it is an asset. The data on this page say that Spain&apos;s problem is not a lack of
-            homes, but a lack of them where people live and work, and that even there thousands stand shut. In the
-            most stretched cities, behind every tourist flat stand several empty homes. Public debate looks mostly at
-            the first; the data ask us to look at the second too.
+            A home is a right before it is an asset. The data on this page say that millions of homes stand empty, more
+            than half of them in towns of over 10,000 people, and that even where rents rose most, one home in ten
+            stands shut. In every one of those towns, empty homes outnumber tourist flats. Public debate looks mostly
+            at the tourist flats; the data ask us to look at the empty homes too.
           </p>
           <p>We propose four things.</p>
           <ol className="flex list-decimal flex-col gap-4 ps-5">
@@ -271,13 +274,19 @@ export function HousingStory() {
               <ChartStat format={whole} relation={PROVINCES} value={sum("province.occasional")} />
             </Figure>
           </div>
-          <SourceNote ask={ASKS.stock} sources={[CENSUS]} story={STORY} />
+          <SourceNote
+            ask={ASKS.stock}
+            note="The INE's first release, in June 2023, counted 3,837,328 empty homes; the table as the INE publishes it today counts the figure above, and this page reads the table."
+            sources={[CENSUS]}
+            story={STORY}
+          />
         </Step>
 
-        <Step n={2} title="Most of them are where nobody is looking for a flat">
+        <Step n={2} title="By share, the countryside leads; by number, the big cities">
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
-            The share of empty homes by province. Inland Spain and Galicia lead; the provinces of the
-            big cities are at the bottom. Pick a province to see its figures.
+            The share of empty homes by province. Galicia and inland Spain lead; Madrid, Barcelona and
+            the Basque provinces are at the bottom. In homes, it turns around: Barcelona has more empty
+            homes than any other province, and Madrid is third. Pick a province to see its figures.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Figure label="Empty homes in the provinces picked">
@@ -297,7 +306,7 @@ export function HousingStory() {
           </ChartRoot>
           <SourceNote
             ask={ASKS.byProvince}
-            note="Provinces, not towns: the INE publishes towns of 375 homes or more only, and the towns it leaves out are the emptiest. The 52 provinces add up to Spain's total exactly."
+            note="Provinces, not towns: the INE publishes towns of over 1,000 inhabitants only, and together the towns it leaves out have about a third of their homes empty. The 52 provinces (with Ceuta and Melilla) add up to Spain's total exactly."
             sources={[CENSUS]}
             story={STORY}
           />
@@ -324,7 +333,7 @@ export function HousingStory() {
           <SourceNote ask={ASKS.graph} sources={[CENSUS]} story={STORY} />
         </Step>
 
-        <Step n={4} title="Where rents rose most, fewer homes stand empty, but still many">
+        <Step n={4} title="Where rents rose most, slightly fewer homes stand empty, but still many">
           <p className="text-muted-foreground max-w-2xl leading-relaxed">
             Every town of over 10,000 people: how much its rent has risen since 2015, against the share
             of its homes that stand empty. Drag over the chart to select towns; the figures follow.
@@ -353,7 +362,7 @@ export function HousingStory() {
           </ChartRoot>
           <SourceNote
             ask={ASKS.rentTowns}
-            note="The Basque Country and Navarre have no rent index: the INE builds it from the state income tax, which they do not collect. Second homes are mostly counted apart, as used only now and then (an intermittent meter); one barely ever visited may still read as empty, and the census cannot tell them apart."
+            note="The tie is weak: across these towns, the more rent rose, the lower the share empty, but only loosely (a correlation of −0.21). The Basque Country and Navarre have no rent index: the INE builds it from the state tax agency's records, and they collect their own taxes. Homes used only now and then are counted apart: 251 to 750 kWh a year, which the INE reads as one to three months of use. Second homes are likely among them, but the census does not say which home is what, and one used under fifteen days a year counts as empty."
             sources={[CENSUS, RENT]}
             story={STORY}
           />
