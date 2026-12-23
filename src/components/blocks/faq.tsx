@@ -4,9 +4,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/ui";
 import { cn } from "@/lib/utils";
 
-const categories = [
+const CATEGORIES_EN = [
   {
     title: "Product",
     questions: [
@@ -64,15 +65,91 @@ const categories = [
   },
 ];
 
+const CATEGORIES_ES: typeof CATEGORIES_EN = [
+  {
+    title: "Producto",
+    questions: [
+      {
+        question: "¿Qué es Keasy?",
+        answer:
+          "Keasy es una plataforma de exploración visual de datos con IA. Conecta tus datos y cada columna tiene un gráfico que filtras con un clic. Sigue las relaciones en un grafo o en un mapa, pregunta con tus palabras, monta paneles y comprueba tus datos con reglas de calidad.",
+      },
+      {
+        question: "¿Para quién es Keasy?",
+        answer:
+          "Para quien mejor conoce los datos (analistas, investigadores, operaciones y expertos de cada dominio) y quiere respuestas sin esperar a un equipo de ingeniería.",
+      },
+      {
+        question: "¿Necesito saber SQL, SPARQL o RDF?",
+        answer:
+          "No. Eliges, pulsas y preguntas. Keasy escribe las consultas por detrás; los estándares abiertos están para que todo sea portable, no como deberes.",
+      },
+    ],
+  },
+  {
+    title: "Datos y seguridad",
+    questions: [
+      {
+        question: "¿Dónde viven mis datos?",
+        answer:
+          "Donde ya están. Keasy se conecta a tu almacenamiento con credenciales limitadas a lo que necesita, y el mapping se ejecuta en tu navegador, así que los ficheros no se copian a nuestros servidores.",
+      },
+      {
+        question: "¿Cómo funciona la IA y qué ve?",
+        answer:
+          "Cada respuesta es una consulta sobre lo que tienes a la vista, mostrada con su resultado. Keasy nunca guarda una clave de modelo: las peticiones pasan por una pasarela de IA, cada una ligada a tu organización.",
+      },
+      {
+        question: "¿Pueden usarlo varios equipos u organizaciones?",
+        answer:
+          "Sí. Cada organización tiene su propio espacio, y las personas tienen roles de lector, editor o administrador. Tu instancia puede llevar también tu propia marca.",
+      },
+      {
+        question: "¿Cómo comprueba Keasy la calidad de los datos?",
+        answer:
+          "Escribes las reglas una vez (SHACL) y Keasy muestra cada registro que las incumple, sobre todos tus datos o solo sobre la parte que has seleccionado.",
+      },
+    ],
+  },
+  {
+    title: "Primeros pasos",
+    questions: [
+      {
+        question: "¿Cómo puedo probar Keasy?",
+        answer:
+          "Pide una demo y te lo enseñamos con datos como los tuyos, y hablamos de cómo encaja Keasy en tu equipo.",
+      },
+    ],
+  },
+];
+
+const COPY = {
+  en: {
+    title: "Got questions?",
+    lead: "If you can't find what you're looking for, ",
+    contact: "get in touch",
+    categories: CATEGORIES_EN,
+  },
+  es: {
+    title: "¿Tienes preguntas?",
+    lead: "Si no encuentras lo que buscas, ",
+    contact: "escríbenos",
+    categories: CATEGORIES_ES,
+  },
+};
+
 export const FAQ = ({
   headerTag = "h2",
   className,
   className2,
+  lang = DEFAULT_LOCALE,
 }: {
   headerTag?: "h1" | "h2";
   className?: string;
   className2?: string;
+  lang?: Locale;
 }) => {
+  const { categories, ...copy } = COPY[lang];
   return (
     <section id="faq" className={cn("py-28 lg:py-32", className)}>
       <div className="container max-w-5xl">
@@ -80,17 +157,20 @@ export const FAQ = ({
           <div className="space-y-4">
             {headerTag === "h1" ? (
               <h1 className="text-2xl tracking-tight md:text-4xl lg:text-5xl">
-                Got questions?
+                {copy.title}
               </h1>
             ) : (
               <h2 className="text-2xl tracking-tight md:text-4xl lg:text-5xl">
-                Got questions?
+                {copy.title}
               </h2>
             )}
             <p className="text-muted-foreground max-w-md leading-snug lg:mx-auto">
-              If you can't find what you're looking for,{" "}
-              <a href="mailto:contact@kanzo.tech" className="underline underline-offset-4">
-                get in touch
+              {copy.lead}
+              <a
+                href="mailto:contact@kanzo.tech"
+                className="underline underline-offset-4"
+              >
+                {copy.contact}
               </a>
               .
             </p>

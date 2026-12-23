@@ -14,6 +14,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { Locale } from "@/i18n/ui";
+
 export interface Demo {
   id: string;
   label: string;
@@ -132,7 +134,10 @@ export const DEMOS: Demo[] = [
     steps: [
       { text: "Filter: women only", start: 0 },
       { text: "Ask in plain words", start: 5.0 },
-      { text: "The answer, with its chart", start: { light: 15.5, dark: 16.9 } },
+      {
+        text: "The answer, with its chart",
+        start: { light: 15.5, dark: 16.9 },
+      },
       { text: "Add it to the dashboard", start: { light: 20.8, dark: 22.3 } },
     ],
     ...files("ask"),
@@ -155,6 +160,124 @@ export const DEMOS: Demo[] = [
     ...files("rules"),
   },
 ];
+
+/**
+ * The demos' words in Spanish, by id: the tab, the badge, the sentence and each chapter, in the order
+ * of the English ones. The videos themselves are recorded in English, subtitles included; what would
+ * change that is a Spanish take from `make demo`.
+ */
+const ES: Record<
+  string,
+  { label: string; category: string; description: string; steps: string[] }
+> = {
+  timeline: {
+    label: "Línea de tiempo",
+    category: "Tiempo",
+    description:
+      "Dale al play y mira un siglo desplegarse en el mapa; luego filtra y vuelve a reproducirlo. Todos los gráficos y el panel siguen la misma ventana.",
+    steps: [
+      "Cada premio Nobel, donde se ganó",
+      "Reproduce el siglo entero",
+      "1900–1930: Europa",
+      "1990–2000: Estados Unidos",
+      "Solo las mujeres, otra vez",
+      "Un filtro, todas las vistas",
+    ],
+  },
+  assistant: {
+    label: "Asistente",
+    category: "Modelado",
+    description:
+      "Elige tus ficheros y di de qué tratan. El asistente propone el grafo, pregunta solo lo que no tiene una respuesta segura, adelanta tus preguntas y lo construye.",
+    steps: [
+      "Elige los ficheros",
+      "Lo que hay en tus datos, contado",
+      "Decide lo que no tiene respuesta segura",
+      "Quédate con las preguntas que sugiere",
+      "Una vista previa, cada pregunta respondida",
+      "Cambia una decisión y la vista previa se recalcula",
+      "Construye el grafo y pregunta",
+    ],
+  },
+  explore: {
+    label: "Explorar",
+    category: "Analítica",
+    description:
+      "Elige qué explorar y Keasy lo dibuja. Pulsa una barra para filtrar, arrastra sobre el tiempo para acotarlo; cada filtro queda en una sola línea.",
+    steps: [
+      "Elige qué explorar",
+      "Pulsa una barra para filtrar",
+      "Arrastra sobre el tiempo",
+      "Cada filtro, en la barra",
+    ],
+  },
+  map: {
+    label: "Posición",
+    category: "Grafo",
+    description:
+      "Coloca los puntos de un grafo según dos de sus columnas. Aquí, aeropuertos por longitud y latitud: busca España, rodea la península y encuadra lo que te quedas.",
+    steps: [
+      "Un grafo de aeropuertos",
+      "Ponlo en un mapa",
+      "Encuentra cada aeropuerto de España",
+      "Encuadra España",
+      "Rodea la península",
+      "Encuadra lo que te quedas",
+    ],
+  },
+  crossfilter: {
+    label: "Filtro cruzado",
+    category: "Analítica",
+    description:
+      "Pulsa un país, arrastra sobre la longitud, y el mismo filtro llega a todos los gráficos y al grafo.",
+    steps: [
+      "Pulsa un país",
+      "Arrastra sobre la longitud",
+      "El mismo filtro, en el mapa",
+    ],
+  },
+  ask: {
+    label: "Preguntar",
+    category: "IA",
+    description:
+      "Cada respuesta es una consulta sobre lo que tienes a la vista, dibujada como gráfico. Añádela al panel, o filtra la página a las filas que encontró.",
+    steps: [
+      "Filtro: solo mujeres",
+      "Pregunta con tus palabras",
+      "La respuesta, con su gráfico",
+      "Añádela al panel",
+    ],
+  },
+  rules: {
+    label: "Reglas",
+    category: "Calidad de datos",
+    description:
+      "Escribe tus reglas una vez. Mira cada registro que incumple alguna, encuadra dónde están o quédate solo con lo que cumple.",
+    steps: [
+      "Cada aeropuerto, comprobado",
+      "Muestra los que incumplen una regla",
+      "Encuádralos",
+      "El ámbar avisa",
+      "Los aeropuertos más altos del mundo",
+      "Quédate con lo que cumple",
+    ],
+  },
+};
+
+/** The demos in `lang`: the same videos and chapter times, with the words of that language. */
+export const demosIn = (lang: Locale): Demo[] =>
+  lang === "en"
+    ? DEMOS
+    : DEMOS.map((d) => {
+        const es = ES[d.id];
+        if (!es || es.steps.length !== d.steps.length)
+          throw new Error(`demo ${d.id} has no Spanish words`);
+        return {
+          ...d,
+          ...es,
+          steps: d.steps.map((step, i) => ({ ...step, text: es.steps[i] })),
+        };
+      });
 
 /** When `step` starts in the take for `side`. */
 export const startOf = (step: Demo["steps"][number], side: "light" | "dark") =>

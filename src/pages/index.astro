@@ -11,7 +11,7 @@ import { UseCases } from '@/components/blocks/use-cases';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 ---
 
-<DefaultLayout title={SITE_TITLE} description={SITE_DESCRIPTION} >
+<DefaultLayout title={SITE_TITLE} description={SITE_DESCRIPTION} path="/">
   <Background>
     <Hero client:load />
     <Logos client:only="react" />
