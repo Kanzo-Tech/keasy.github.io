@@ -1,0 +1,14 @@
+name: graph
+vertices:
+  - Region.vertex.yml
+  - RegionYear.vertex.yml
+  - Year.vertex.yml
+edges:
+  - RegionYear_inYear_Year.edge.yml
+  - RegionYear_region_Region.edge.yml
+version: gar/v1
+extra_info:
+  - key: mapping
+    value: mapping.ttl
+  - key: shapes
+    value: shapes.shex
