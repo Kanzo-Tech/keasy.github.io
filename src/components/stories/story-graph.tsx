@@ -1,12 +1,13 @@
 import { useState } from "react";
 
-import { useMosaic } from "@kanzo-tech/analytics";
+import { ChartTimeline, useMosaic } from "@kanzo-tech/analytics";
 import {
   GraphCanvas,
   GraphCounts,
   GraphLegend,
   GraphRoot,
   GraphToolbar,
+  verticesOf,
 } from "@kanzo-tech/graph";
 
 import { useStory } from "./story-engine";
@@ -20,16 +21,20 @@ import { t } from "@/i18n/ui";
  * canvas. A click or a lasso on the canvas is a clause the step's figures filter by.
  *
  * Colour is the vertex type; `r` sizes a vertex by a property and `title` labels it. With `x` and
- * `y` the data place the vertices and nothing simulates; without them the layout does. Each story
+ * `y` the data place the vertices and nothing simulates; without them the layout does. With `time`,
+ * a timeline under the canvas counts every vertex by that column, and its window, brushed or
+ * played, is a clause like a lasso: Discover's own timeline, over `verticesOf(graph)`. Each story
  * says at its call why it draws what it draws.
  */
 export function StoryGraph({
   r,
+  time,
   title,
   x,
   y,
 }: {
   r?: string;
+  time?: string;
   title?: string;
   x?: string;
   y?: string;
@@ -62,6 +67,14 @@ export function StoryGraph({
             </p>
           )}
         </GraphCanvas>
+        {time && (
+          <ChartTimeline
+            className="border-t px-3 pt-2"
+            field={time}
+            relation={verticesOf(graph)}
+            title={`${t(locale)("story.graph.timeline")}: ${time}`}
+          />
+        )}
         <footer className="text-muted-foreground border-t px-3 py-1.5 text-xs">
           <GraphCounts />
         </footer>

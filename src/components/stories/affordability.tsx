@@ -52,35 +52,55 @@ const HOME_M2 = 90;
  * year that asks "since prices last fell, what rose faster?".
  */
 export const BASE_YEAR = 2013;
-/** The last year the wage survey has published (checks.sql fails when a newer one arrives). */
-export const LAST_YEAR = 2024;
-/** The first year of the series: the wage survey starts here. */
-export const FIRST_YEAR = 2008;
+/**
+ * The current year, as far as it is published: its `quarters` are those both the appraised value
+ * and the wage cost have reached (2026: January to June). checks.sql fails when a quarter arrives.
+ */
+export const LAST_YEAR = 2026;
+/** The last full year of the INE's sales index: it has published no quarter of the current one. */
+export const SALES_YEAR = 2025;
+/** The last year of the wage structure survey, the only source of the median and of pay by age. */
+export const SURVEY_YEAR = 2024;
+/** The first year of the wage cost survey: where years of pay, and every region, start. */
+export const FIRST_YEAR = 2000;
+/** The first year of the Banco de España's indicators: where Spain's years start. */
+export const BANK_YEAR = 1987;
+/** The top of the last bubble, by both measures of years of pay (checks.sql). */
+export const PEAK_YEAR = 2007;
 
 // The patterns the steps read. Spain's years are one type; a region in a year is another, linked to
 // its region (whose name the charts label by) and to Spain's year.
+/** Every year of Spain's, from the Banco de España's first. */
 export const YEARS: Pattern = [{ as: "year", type: "Year" }];
-/** Spain's years with a wage: every year but the latest, which the survey has not reached. */
-export const WAGED_YEARS: Pattern = [
-  { as: "year", type: "Year", where: "wageMedian IS NOT NULL" },
+/** Spain's years with a wage cost: from 2000. */
+export const PAID_YEARS: Pattern = [
+  { as: "year", type: "Year", where: "salary IS NOT NULL" },
 ];
-/** Spain's years with a wage and a mortgage rate: the INE's mortgage series starts in 2009. */
+/** Spain's years with a wage cost and a mortgage rate: the INE's mortgage series starts in 2009. */
 export const MORTGAGE_YEARS: Pattern = [
   {
     as: "year",
     type: "Year",
-    where: "wageMedian IS NOT NULL AND mortgageRate IS NOT NULL",
+    where: "salary IS NOT NULL AND mortgageRate IS NOT NULL",
+  },
+];
+/** Spain's years with pay by age and a mortgage rate: 2009 to the wage survey's last. */
+export const YOUNG_YEARS: Pattern = [
+  {
+    as: "year",
+    type: "Year",
+    where: "wage25to29 IS NOT NULL AND mortgageRate IS NOT NULL",
   },
 ];
 export const ONE_YEAR = (year: number): Pattern => [
   { as: "year", type: "Year", where: `year = ${year}` },
 ];
-/** Each region in the last year with a wage, with its name: Ceuta and Melilla are not surveyed. */
+/** Each region in the current year, with its name: Ceuta and Melilla are not surveyed. */
 export const REGIONS_LAST: Pattern = [
   {
     as: "ry",
     type: "RegionYear",
-    where: `year = ${LAST_YEAR} AND wageMedian IS NOT NULL`,
+    where: `year = ${LAST_YEAR} AND salary IS NOT NULL`,
   },
   { edge: "region" },
   { as: "region", type: "Region" },
@@ -90,7 +110,7 @@ export const REGIONS_THEN_NOW: Pattern = [
   {
     as: "ry",
     type: "RegionYear",
-    where: `year IN (${BASE_YEAR}, ${LAST_YEAR}) AND wageMedian IS NOT NULL`,
+    where: `year IN (${BASE_YEAR}, ${SALES_YEAR}) AND salary IS NOT NULL`,
   },
   { edge: "region" },
   { as: "region", type: "Region" },
@@ -103,12 +123,15 @@ export const ONE_REGION = (code: string, years: number[]): Pattern => [
 ];
 const field = (as: string, property: string) => column(`${as}.${property}`);
 
-/** Years of the median gross wage that the home costs, over every row kept: price over pay. */
-export const yearsOfPay = (as: string) =>
-  sql`${HOME_M2} * ${sum(field(as, "appraisedPerM2"))} / ${sum(field(as, "wageMedian"))}`;
+/**
+ * Years of pay the home costs, over every row kept: its price over the year's wage cost per worker
+ * (`salary`, the mean). Of `wage` instead, for the survey's median.
+ */
+export const yearsOfPay = (as: string, wage = "salary") =>
+  sql`${HOME_M2} * ${sum(field(as, "appraisedPerM2"))} / ${sum(field(as, wage))}`;
 /** The same for one row, for a line or a bar that draws each row. */
 const yearsOfPayRow = (as: string) =>
-  sql`${HOME_M2} * ${field(as, "appraisedPerM2")} / ${field(as, "wageMedian")}`;
+  sql`${HOME_M2} * ${field(as, "appraisedPerM2")} / ${field(as, "salary")}`;
 /** The home's appraised price, €. */
 export const price = (as: string) =>
   sql`${HOME_M2} * ${sum(field(as, "appraisedPerM2"))}`;
@@ -122,17 +145,17 @@ const payments = (as: string) => {
   const rate = sql`${field(as, "mortgageRate")} / 1200`;
   return sql`0.8 * ${HOME_M2} * ${field(as, "appraisedPerM2")} * ${rate} / (1 - pow(1 + ${rate}, -12 * ${field(as, "mortgageTerm")})) * 12`;
 };
-/** The share of a wage the year's payments take, % — of the median wage, or of `wage`. */
-const effortRow = (as: string, wage = "wageMedian") =>
+/** The share of a wage the year's payments take, % — of the wage cost, or of `wage`. */
+const effortRow = (as: string, wage = "salary") =>
   sql`100.0 * ${payments(as)} / ${field(as, wage)}`;
 /** The same over every row kept: one year, in a figure. */
-export const effort = (as: string, wage = "wageMedian") =>
+export const effort = (as: string, wage = "salary") =>
   sql`100.0 * ${sum(payments(as))} / ${sum(field(as, wage))}`;
 /**
  * What must be saved before a bank lends: the 20 % it does not, and about 10 % in taxes and fees
  * (the transfer tax alone is 6 % to 11 % by region), in years of `wage`.
  */
-export const entry = (as: string, wage = "wageMedian") =>
+export const entry = (as: string, wage = "salary") =>
   sql`0.3 * ${price(as)} / ${sum(field(as, wage))}`;
 
 /** How much a measure rose from `from` to `to`, %, over the rows of a region or of Spain. */
@@ -152,25 +175,27 @@ const indexRow = (as: string, property: string) =>
 
 const ASKS = {
   hero: `MATCH (year:Year WHERE year = ${LAST_YEAR})
-${HOME_M2} * year.appraisedPerM2 / year.wageMedian`,
-  official: `MATCH (year:Year WHERE wageMedian IS NOT NULL)
-x = year.year, y = ${HOME_M2} * year.appraisedPerM2 / year.wageMedian`,
-  thermometers: `MATCH (year:Year)
-x = year.year, y = 100 * year.salesIndex / salesIndex in ${BASE_YEAR} (and the same for appraisedPerM2 and wageMedian)`,
+${HOME_M2} * year.appraisedPerM2 / year.salary`,
+  official: `MATCH (year:Year)
+x = year.year, y = ${HOME_M2} * year.appraisedPerM2 / year.salary (from ${FIRST_YEAR}) and year.priceToIncome (the Banco de España's, from ${BANK_YEAR})`,
+  thermometers: `MATCH (year:Year WHERE salary IS NOT NULL)
+x = year.year, y = 100 * year.salesIndex / salesIndex in ${BASE_YEAR} (and the same for appraisedPerM2 and salary)`,
   where: `MATCH (ry:RegionYear WHERE year = ${LAST_YEAR})-[:region]->(region:Region)
-x = ${HOME_M2} * ry.appraisedPerM2 / ry.wageMedian, y = region.name`,
-  rise: `MATCH (ry:RegionYear WHERE year IN (${BASE_YEAR}, ${LAST_YEAR}))-[:region]->(region:Region)
-x = 100 * (salesIndex in ${LAST_YEAR} / salesIndex in ${BASE_YEAR} - 1), y = the same for wageMedian, by region.name`,
-  payment: `MATCH (year:Year WHERE mortgageRate IS NOT NULL)
+x = ${HOME_M2} * ry.appraisedPerM2 / ry.salary, y = region.name`,
+  rise: `MATCH (ry:RegionYear WHERE year IN (${BASE_YEAR}, ${SALES_YEAR}))-[:region]->(region:Region)
+x = 100 * (salesIndex in ${SALES_YEAR} / salesIndex in ${BASE_YEAR} - 1), y = the same for salary, by region.name`,
+  payment: `MATCH (year:Year)
 loan = 0.8 * ${HOME_M2} * year.appraisedPerM2, i = year.mortgageRate / 1200, n = 12 * year.mortgageTerm
-y = 100 * 12 * loan * i / (1 - (1 + i)^-n) / year.wageMedian`,
-  young: `MATCH (year:Year WHERE mortgageRate IS NOT NULL)
-the payment above over year.wage25to29; entry = 0.3 * ${HOME_M2} * year.appraisedPerM2 / year.wageMedian`,
+y = 100 * 12 * loan * i / (1 - (1 + i)^-n) / year.salary, beside year.householdEffort (the Banco de España's)`,
+  young: `MATCH (year:Year WHERE wage25to29 IS NOT NULL AND mortgageRate IS NOT NULL)
+the payment above over year.wage25to29 and over year.wageMedian; entry = 0.3 * ${HOME_M2} * year.appraisedPerM2 / year.wage25to29`,
 };
 
 export interface AffordabilitySources {
   appraised: Source;
   sales: Source;
+  salary: Source;
+  bank: Source;
   wages: Source;
   wagesByAge: Source;
   mortgages: Source;
@@ -192,6 +217,7 @@ export interface AffordabilityCopy {
     kicker: string;
     title: ReactNode;
     body: ReactNode;
+    series: { ours: string; bank: string };
     axis: string;
     note: string;
   };
@@ -222,6 +248,7 @@ export interface AffordabilityCopy {
     kicker: string;
     title: ReactNode;
     body: ReactNode;
+    series: { ours: string; bank: string };
     axis: string;
     note: string;
   };
@@ -273,7 +300,8 @@ export function AffordabilityStory({
   locale: Locale;
 }) {
   const { pct, whole, one } = formats(locale);
-  const { appraised, sales, wages, wagesByAge, mortgages } = copy.sources;
+  const { appraised, sales, salary, bank, wages, wagesByAge, mortgages } =
+    copy.sources;
   const euro = (n: number) => `${whole(n)} €`;
   return (
     <StoryEngine locale={locale} story={STORY}>
@@ -296,14 +324,14 @@ export function AffordabilityStory({
                 <ChartStat
                   format={euro}
                   relation={ONE_YEAR(LAST_YEAR)}
-                  value={sum("year.wageMedian")}
+                  value={sum("year.salary")}
                 />
               </Figure>
             </div>
             <SourceNote
               ask={ASKS.hero}
               note={copy.hero.note}
-              sources={[appraised, wages]}
+              sources={[appraised, salary]}
               story={STORY}
             />
           </section>
@@ -311,25 +339,33 @@ export function AffordabilityStory({
 
         <Step kicker={copy.official.kicker} n={1} title={copy.official.title}>
           <Lead>{copy.official.body}</Lead>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Figure label={copy.official.figures.years}>
               <ChartStat
                 format={one}
-                relation={WAGED_YEARS}
+                relation={PAID_YEARS}
                 value={yearsOfPay("year")}
               />
             </Figure>
           </div>
-          <ChartRoot height={300} relation={WAGED_YEARS}>
+          <Key
+            items={[
+              { label: copy.official.series.ours, color: SALES },
+              { label: copy.official.series.bank, color: QUIET },
+            ]}
+          />
+          <ChartRoot height={320} relation={YEARS}>
+            <ChartLineY
+              filterBy={null}
+              stroke={QUIET}
+              strokeDasharray="5 4"
+              strokeWidth={2}
+              x="year.year"
+              y="year.priceToIncome"
+            />
             <ChartLineY
               stroke={SALES}
               strokeWidth={2.5}
-              x="year.year"
-              y={yearsOfPayRow("year")}
-            />
-            <ChartDot
-              fill={SALES}
-              r={3}
               x="year.year"
               y={yearsOfPayRow("year")}
             />
@@ -340,7 +376,7 @@ export function AffordabilityStory({
           <SourceNote
             ask={ASKS.official}
             note={copy.official.note}
-            sources={[appraised, wages]}
+            sources={[appraised, salary, bank]}
             story={STORY}
           />
         </Step>
@@ -361,7 +397,7 @@ export function AffordabilityStory({
               },
             ]}
           />
-          <ChartRoot height={340} relation={YEARS}>
+          <ChartRoot height={340} relation={PAID_YEARS}>
             <ChartRuleY at={100} stroke={QUIET} strokeOpacity={0.5} />
             <ChartLineY
               filterBy={null}
@@ -376,7 +412,7 @@ export function AffordabilityStory({
               stroke="var(--chart-4)"
               strokeWidth={2}
               x="year.year"
-              y={indexRow("year", "wageMedian")}
+              y={indexRow("year", "salary")}
             />
             <ChartLineY
               filterBy={null}
@@ -401,7 +437,7 @@ export function AffordabilityStory({
           <SourceNote
             ask={ASKS.thermometers}
             note={copy.thermometers.note}
-            sources={[sales, appraised, wages]}
+            sources={[sales, appraised, salary]}
             story={STORY}
           />
         </Step>
@@ -448,14 +484,15 @@ export function AffordabilityStory({
             <ChartAxisX grid label={copy.where.axis} />
             <ChartAxisY label={null} />
           </ChartRoot>
-          {/* The graph the page reads, laid out by the canvas: there is no place to put a year,
-              so nothing is placed by data. A region is linked to its years and each year to
-              Spain's; a click or a lasso on a region narrows the bars and the figures above. */}
-          <StoryGraph title="name" />
+          {/* The graph the page reads, on a map: every vertex at its capital's point (the IGN's),
+              so a region's years sit on it and Spain's on Madrid. Time is the timeline under it,
+              by `year`: a window brushed or played keeps those years' vertices, and a lasso around
+              a region narrows the bars and the figures above. */}
+          <StoryGraph time="year" title="name" x="longitude" y="latitude" />
           <SourceNote
             ask={ASKS.where}
             note={copy.where.note}
-            sources={[appraised, wages]}
+            sources={[appraised, salary]}
             story={STORY}
           />
         </Step>
@@ -481,8 +518,8 @@ export function AffordabilityStory({
             <ChartDot
               fill={SALES}
               r={5}
-              x={rise("ry", "salesIndex", BASE_YEAR, LAST_YEAR)}
-              y={rise("ry", "wageMedian", BASE_YEAR, LAST_YEAR)}
+              x={rise("ry", "salesIndex", BASE_YEAR, SALES_YEAR)}
+              y={rise("ry", "salary", BASE_YEAR, SALES_YEAR)}
               z="region.name"
             />
             <ChartText
@@ -491,8 +528,8 @@ export function AffordabilityStory({
               fontSize={11}
               text="region.name"
               textAnchor="start"
-              x={rise("ry", "salesIndex", BASE_YEAR, LAST_YEAR)}
-              y={rise("ry", "wageMedian", BASE_YEAR, LAST_YEAR)}
+              x={rise("ry", "salesIndex", BASE_YEAR, SALES_YEAR)}
+              y={rise("ry", "salary", BASE_YEAR, SALES_YEAR)}
             />
             <ChartAxisX grid label={copy.rise.axis.x} />
             <ChartAxisY grid label={copy.rise.axis.y} />
@@ -500,7 +537,7 @@ export function AffordabilityStory({
           <SourceNote
             ask={ASKS.rise}
             note={copy.rise.note}
-            sources={[sales, wages]}
+            sources={[sales, salary]}
             story={STORY}
           />
         </Step>
@@ -516,14 +553,27 @@ export function AffordabilityStory({
               />
             </Figure>
           </div>
-          <ChartRoot height={300} relation={MORTGAGE_YEARS}>
+          <Key
+            items={[
+              { label: copy.payment.series.ours, color: SALES },
+              { label: copy.payment.series.bank, color: QUIET },
+            ]}
+          />
+          <ChartRoot height={300} relation={YEARS}>
+            <ChartLineY
+              filterBy={null}
+              stroke={QUIET}
+              strokeDasharray="5 4"
+              strokeWidth={2}
+              x="year.year"
+              y="year.householdEffort"
+            />
             <ChartLineY
               stroke={SALES}
               strokeWidth={2.5}
               x="year.year"
               y={effortRow("year")}
             />
-            <ChartDot fill={SALES} r={3} x="year.year" y={effortRow("year")} />
             <ChartIntervalX />
             <ChartAxisX label={null} tickFormat={String} />
             <ChartAxisY grid label={copy.payment.axis} />
@@ -531,7 +581,7 @@ export function AffordabilityStory({
           <SourceNote
             ask={ASKS.payment}
             note={copy.payment.note}
-            sources={[appraised, wages, mortgages]}
+            sources={[appraised, salary, mortgages, bank]}
             story={STORY}
           />
         </Step>
@@ -542,14 +592,14 @@ export function AffordabilityStory({
             <Figure label={copy.young.figures.effort}>
               <ChartStat
                 format={pct}
-                relation={ONE_YEAR(LAST_YEAR)}
+                relation={ONE_YEAR(SURVEY_YEAR)}
                 value={effort("year", "wage25to29")}
               />
             </Figure>
             <Figure label={copy.young.figures.entry}>
               <ChartStat
                 format={one}
-                relation={ONE_YEAR(LAST_YEAR)}
+                relation={ONE_YEAR(SURVEY_YEAR)}
                 value={entry("year", "wage25to29")}
               />
             </Figure>
@@ -560,12 +610,12 @@ export function AffordabilityStory({
               { label: copy.young.series.median, color: QUIET },
             ]}
           />
-          <ChartRoot height={300} relation={MORTGAGE_YEARS}>
+          <ChartRoot height={300} relation={YOUNG_YEARS}>
             <ChartLineY
               stroke={QUIET}
               strokeWidth={2}
               x="year.year"
-              y={effortRow("year")}
+              y={effortRow("year", "wageMedian")}
             />
             <ChartLineY
               stroke={SALES}

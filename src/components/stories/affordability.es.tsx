@@ -2,12 +2,16 @@ import { sum } from "@kanzo-tech/mosaic";
 
 import {
   AffordabilityStory,
+  BANK_YEAR,
   BASE_YEAR,
   FIRST_YEAR,
   LAST_YEAR,
   ONE_REGION,
   ONE_YEAR,
-  YEARS,
+  PAID_YEARS,
+  PEAK_YEAR,
+  SALES_YEAR,
+  SURVEY_YEAR,
   effort,
   entry,
   rise,
@@ -19,34 +23,61 @@ import { Read } from "./story-read";
 
 // La historia de la asequibilidad en español: la misma que affordability.en.tsx, cifra a cifra.
 // Cada cifra de una frase es un `Read` sobre el grafo; lo que una frase dice con palabras («más del
-// doble», «16 de 17», «cinco puntos») es una comprobación en data/stories/affordability/checks.sql.
+// triple», «las 17», «siete puntos») es una comprobación en data/stories/affordability/checks.sql.
 
 const { pct, one } = formats("es");
 const link = "underline underline-offset-2 hover:text-foreground";
 const strong = "text-foreground font-medium";
 const plus = (n: number) => `+${pct(n)}`;
+/** El año en curso, tal como está publicado: sus dos primeros trimestres. */
+const NOW = `enero–junio de ${LAST_YEAR}`;
+const NOW_SHORT = `ene.–jun. ${LAST_YEAR}`;
 const years = (year: number) => (
   <Read format={one} relation={ONE_YEAR(year)} value={yearsOfPay("year")} />
 );
-const region = (code: string) => (
+const bankYears = (year: number) => (
   <Read
     format={one}
-    relation={ONE_REGION(code, [LAST_YEAR])}
+    relation={ONE_YEAR(year)}
+    value={sum("year.priceToIncome")}
+  />
+);
+const bankEffort = (year: number) => (
+  <Read
+    format={pct}
+    relation={ONE_YEAR(year)}
+    value={sum("year.householdEffort")}
+  />
+);
+const region = (code: string, year = LAST_YEAR) => (
+  <Read
+    format={one}
+    relation={ONE_REGION(code, [year])}
     value={yearsOfPay("ry")}
   />
 );
 const regionRise = (code: string, property: string) => (
   <Read
     format={plus}
-    relation={ONE_REGION(code, [BASE_YEAR, LAST_YEAR])}
-    value={rise("ry", property, BASE_YEAR, LAST_YEAR)}
+    relation={ONE_REGION(code, [BASE_YEAR, SALES_YEAR])}
+    value={rise("ry", property, BASE_YEAR, SALES_YEAR)}
   />
 );
 const spainRise = (property: string, from: number, to: number) => (
   <Read
     format={plus}
-    relation={YEARS}
+    relation={PAID_YEARS}
     value={rise("year", property, from, to)}
+  />
+);
+const effortIn = (year: number, wage?: string) => (
+  <Read format={pct} relation={ONE_YEAR(year)} value={effort("year", wage)} />
+);
+const rateIn = (year: number) => (
+  <Read
+    format={pct}
+    relation={ONE_YEAR(year)}
+    value={sum("year.mortgageRate")}
   />
 );
 
@@ -55,25 +86,37 @@ const copy: AffordabilityCopy = {
     appraised: {
       label: "MIVAU, valor tasado de la vivienda libre",
       href: "https://datos.gob.es/es/catalogo/e05233601-valor-tasado-de-la-vivienda",
-      reference: `trimestral, ${FIRST_YEAR}–2025, €/m²`,
+      reference: `trimestral, 1995–${LAST_YEAR} T2, €/m²`,
       retrieved: "24 dic. 2026",
     },
     sales: {
       label: "INE, Índice de Precios de Vivienda, tabla 25171",
       href: "https://www.ine.es/jaxiT3/Tabla.htm?t=25171",
-      reference: "trimestral, 2015 = 100",
+      reference: `trimestral, 2007–${SALES_YEAR}, 2015 = 100`,
+      retrieved: "24 dic. 2026",
+    },
+    salary: {
+      label: "INE, Encuesta Trimestral de Coste Laboral, tabla 59392",
+      href: "https://www.ine.es/jaxiT3/Tabla.htm?t=59392",
+      reference: `trimestral, ${FIRST_YEAR}–${LAST_YEAR} T3, coste salarial por trabajador y mes`,
+      retrieved: "24 dic. 2026",
+    },
+    bank: {
+      label: "Banco de España, indicadores del mercado de la vivienda (si_1_5)",
+      href: "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/si_1_5.csv",
+      reference: `trimestral, ${BANK_YEAR}–${LAST_YEAR} T2, hogar mediano`,
       retrieved: "24 dic. 2026",
     },
     wages: {
       label: "INE, Encuesta Anual de Estructura Salarial, tabla 28191",
       href: "https://www.ine.es/jaxiT3/Tabla.htm?t=28191",
-      reference: `${FIRST_YEAR}–${LAST_YEAR}, ganancia bruta anual por trabajador`,
+      reference: `2008–${SURVEY_YEAR}, ganancia bruta anual por trabajador`,
       retrieved: "24 dic. 2026",
     },
     wagesByAge: {
       label: "INE, Encuesta Anual de Estructura Salarial por edad, tabla 28189",
       href: "https://www.ine.es/jaxiT3/Tabla.htm?t=28189",
-      reference: `${FIRST_YEAR}–${LAST_YEAR}, salario medio bruto`,
+      reference: `2008–${SURVEY_YEAR}, salario medio bruto`,
       retrieved: "24 dic. 2026",
     },
     mortgages: {
@@ -98,50 +141,64 @@ const copy: AffordabilityCopy = {
     body: (
       <>
         Una vivienda de 90 m², al valor que le dan los tasadores, cuesta en{" "}
-        {LAST_YEAR} {years(LAST_YEAR)} años de salario bruto mediano: el sueldo
-        que la mitad de los trabajadores no alcanza. Sin comer, sin pagar
-        alquiler, sin gastar nada. Es la cifra oficial, y dice que comprar
-        cuesta lo mismo que en {BASE_YEAR}. Esta página la cruza con lo que se
-        paga de verdad en las compraventas, con el tipo de interés de las
-        hipotecas y con lo que cobra quien tiene 27 años. La respuesta cambia.
+        {NOW} {years(LAST_YEAR)} años del sueldo bruto medio de un trabajador.
+        Sin comer, sin pagar alquiler, sin gastar nada. En {FIRST_YEAR} eran{" "}
+        {years(FIRST_YEAR)}; en lo alto de la burbuja, en {PEAK_YEAR},{" "}
+        {years(PEAK_YEAR)}. Hoy es lo más alto desde 2010. Esta página cruza ese
+        precio con lo que se paga de verdad en las compraventas, con cuarenta
+        años de datos del Banco de España, con cada comunidad, con el tipo de
+        interés de las hipotecas y con lo que cobra quien tiene 27 años.
       </>
     ),
     figures: {
-      price: `Una casa de 90 m², tasada, ${LAST_YEAR}`,
-      wage: `Salario bruto mediano, ${LAST_YEAR}`,
+      price: `Una casa de 90 m², tasada, ${NOW_SHORT}`,
+      wage: `Sueldo bruto medio por trabajador, ${NOW_SHORT}, al año`,
     },
-    note: "El salario es la ganancia bruta anual por trabajador de la Encuesta de Estructura Salarial del INE, con el tiempo parcial incluido y sin agricultura ni empleo de hogar. Usamos la mediana y no la media, que la suben los sueldos más altos. Los 90 m² son una convención, la de un piso familiar.",
+    note: `El sueldo es el coste salarial por trabajador y mes de la Encuesta Trimestral de Coste Laboral del INE, por doce: el salario bruto, con las pagas extra, de la industria, la construcción y los servicios. Es la única encuesta de salarios que llega desde ${FIRST_YEAR} hasta este año. Es una media: la mediana, que solo da la Encuesta de Estructura Salarial y solo hasta ${SURVEY_YEAR}, queda más abajo. ${LAST_YEAR} son sus dos primeros trimestres, los que están publicados; medio año de sueldo sale un 1 % por debajo del año entero, porque una de las dos pagas extra llega en diciembre. Los 90 m² son una convención, la de un piso familiar.`,
   },
 
   official: {
-    kicker: "La cifra oficial",
-    title: "Más barata que en 2008, igual que en 2013.",
-    body: (
+    kicker: "Cuarenta años",
+    title: (
       <>
-        Con el valor tasado, una casa costaba {years(FIRST_YEAR)} años de sueldo
-        en {FIRST_YEAR}, en lo alto de la burbuja, y {years(BASE_YEAR)} en{" "}
-        {BASE_YEAR}. En {LAST_YEAR}, {years(LAST_YEAR)}. Si esta fuera la única
-        cifra, la vivienda no sería un problema mayor que en {BASE_YEAR}.
-        Arrastra sobre el gráfico para elegir años.
+        En {BANK_YEAR}, {bankYears(BANK_YEAR)} años de renta. Hoy,{" "}
+        {bankYears(LAST_YEAR)}.
       </>
     ),
-    axis: "años de sueldo bruto mediano",
+    body: (
+      <>
+        El Banco de España calcula desde {BANK_YEAR} cuántos años de renta del
+        hogar mediano cuesta una vivienda: {bankYears(BANK_YEAR)} en {BANK_YEAR}
+        , {bankYears(1991)} en 1991, {bankYears(PEAK_YEAR)} en {PEAK_YEAR} y{" "}
+        {bankYears(LAST_YEAR)} en {NOW}. Nuestra cuenta, con el sueldo de un
+        trabajador en vez de la renta de un hogar, empieza en {FIRST_YEAR} y
+        dibuja lo mismo: {years(FIRST_YEAR)} años, {years(PEAK_YEAR)} en la
+        burbuja, {years(2015)} en 2015 y {years(LAST_YEAR)} ahora. Dos burbujas
+        y una tercera subida. Arrastra sobre el gráfico para elegir años.
+      </>
+    ),
+    series: {
+      ours: "Años de sueldo por trabajador (INE y MIVAU)",
+      bank: "Años de renta del hogar mediano (Banco de España)",
+    },
+    axis: "años",
     figures: { years: "Años de sueldo, en los años elegidos" },
-    note: "Cada punto es el valor tasado medio del año (la media de sus cuatro trimestres) por 90 m², entre el salario bruto anual mediano de ese año. El salario de 2025 aún no está publicado, y no lo estimamos.",
+    note: `Nuestra línea es el valor tasado medio de cada año (la media de sus trimestres) por 90 m², entre el sueldo bruto medio de ese año. La del Banco de España es su propio indicador: una vivienda libre de 93,75 m² entre la renta bruta estimada del hogar mediano. Miden cosas distintas (otra superficie, la renta de un hogar en vez del sueldo de un trabajador), así que la altura de una línea no se compara con la de la otra; sus tramos sí, y las dos marcan los mismos tramos: suben hasta 2007, bajan hasta 2013 y vuelven a subir desde 2021. Antes de ${BANK_YEAR} no hay una serie oficial comparable.`,
   },
 
   thermometers: {
     kicker: "Dos termómetros",
-    title: "El precio de venta sube más del doble que el sueldo.",
+    title: "Desde 2013, el precio de venta sube más del triple que el sueldo.",
     body: (
       <>
-        Desde {BASE_YEAR}, cuando tocó fondo, el precio de las compraventas
-        reales sube un {spainRise("salesIndex", BASE_YEAR, LAST_YEAR)}. El
-        tasado, un {spainRise("appraisedPerM2", BASE_YEAR, LAST_YEAR)}, y el
-        sueldo mediano, un {spainRise("wageMedian", BASE_YEAR, LAST_YEAR)}. En
-        2025 las ventas suben otro {spainRise("salesIndex", LAST_YEAR, 2025)}, y
-        ya están un {spainRise("salesIndex", FIRST_YEAR, 2025)} por encima de{" "}
-        {FIRST_YEAR}. El titular depende de qué termómetro se lea.
+        Desde {BASE_YEAR}, cuando tocó fondo, hasta {SALES_YEAR}, el último año
+        con el índice entero, el precio de las compraventas reales sube un{" "}
+        {spainRise("salesIndex", BASE_YEAR, SALES_YEAR)}. El tasado, un{" "}
+        {spainRise("appraisedPerM2", BASE_YEAR, SALES_YEAR)}, y el sueldo, un{" "}
+        {spainRise("salary", BASE_YEAR, SALES_YEAR)}. En {SALES_YEAR} las ventas
+        ya están un {spainRise("salesIndex", PEAK_YEAR, SALES_YEAR)} por encima
+        de {PEAK_YEAR}. Los años de sueldo del paso 1 salen del tasado, que va
+        por detrás: con el precio de venta, serían más.
       </>
     ),
     why: {
@@ -171,20 +228,20 @@ const copy: AffordabilityCopy = {
         <>
           <span className={strong}>Uno da euros y el otro no.</span> El índice
           dice cuánto se movió el precio, no cuánto vale una casa. Por eso los
-          años de sueldo del paso 1 salen del tasado, el único en euros, y aquí
-          las tres series se ponen a 100 en {BASE_YEAR} para compararlas. Si el
-          tasado hubiera seguido a las ventas, los años de sueldo del paso 1
-          habrían subido desde {BASE_YEAR} en lugar de quedarse quietos.
+          años de sueldo salen del tasado, el único en euros, y aquí las tres
+          series se ponen a 100 en {BASE_YEAR} para compararlas. Si el tasado
+          hubiera seguido a las ventas, los años de sueldo de hoy pasarían de
+          los de la burbuja.
         </>,
       ],
     },
     series: {
       sales: "Precio de venta (INE, IPV)",
       appraised: "Precio tasado (MIVAU)",
-      wage: "Salario bruto mediano (INE, EES)",
+      wage: "Sueldo bruto medio (INE, ETCL)",
     },
     axis: `índice, ${BASE_YEAR} = 100`,
-    note: "Cada línea es la media anual de su serie, puesta a 100 en 2013. El sueldo termina en 2024, el último año publicado; los precios, en 2025.",
+    note: `Cada línea es la media anual de su serie, puesta a 100 en ${BASE_YEAR}. El índice de precios de venta empieza en 2007 y no tiene aún ningún trimestre de ${LAST_YEAR}; el tasado y el sueldo llegan a ${NOW}.`,
   },
 
   where: {
@@ -203,79 +260,68 @@ const copy: AffordabilityCopy = {
     body: (
       <>
         La media de España esconde dos países. En la Comunidad de Madrid una
-        casa cuesta {region("13")} años de sueldo, y en Canarias {region("05")}.
-        En Castilla-La Mancha, {region("08")}. Con el mismo valor tasado del
-        paso 1, desde {BASE_YEAR} solo Baleares, Madrid y Canarias suman cerca
-        de un año o más, y once comunidades han bajado. Elige una comunidad en
-        las barras o en el grafo y las cifras pasan a ser suyas.
+        casa cuesta {region("13")} años de sueldo, en Canarias {region("05")} y
+        en el País Vasco {region("16")}. En Castilla-La Mancha, {region("08")}.
+        Baleares es la única comunidad que ya pasa de su pico de {PEAK_YEAR},
+        cuando costaba {region("04", PEAK_YEAR)}. Elige una comunidad en las
+        barras o rodéala en el mapa, y mueve la línea de tiempo para ver sus
+        años.
       </>
     ),
-    axis: `años de sueldo bruto mediano, ${LAST_YEAR}`,
+    axis: `años de sueldo bruto medio, ${NOW_SHORT}`,
     figures: {
       years: "Años de sueldo en lo elegido",
       price: "Una casa de 90 m², media de lo elegido",
     },
-    note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de salarios, y quedan fuera de las barras. El grafo de abajo es el que lee la página: cada comunidad, enlazada a sus años, y cada año, al de España.",
+    note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de coste laboral, y quedan fuera de las barras. El mapa es el grafo que lee la página: cada comunidad en el punto de su capital (IGN), con sus años encima, y los de España en Madrid. La línea de tiempo cuenta todos los nodos por año; al elegir o reproducir años, el mapa se queda con los suyos.",
   },
 
   rise: {
     kicker: "La casa o el sueldo",
-    title: "En 16 de las 17 comunidades, la casa sube más que el sueldo.",
+    title: "En las 17 comunidades, la casa sube más que el sueldo.",
     body: (
       <>
         Cada punto es una comunidad: a la derecha, cuánto ha subido el precio de
-        venta desde {BASE_YEAR}; arriba, cuánto el sueldo mediano. Por debajo de
-        la diagonal, la casa sube más. En Madrid el precio sube un{" "}
-        {regionRise("13", "salesIndex")} y el sueldo un{" "}
-        {regionRise("13", "wageMedian")}; en Baleares, un{" "}
+        venta de {BASE_YEAR} a {SALES_YEAR}; arriba, cuánto el sueldo. Por
+        debajo de la diagonal, la casa sube más, y ahí están todas. En Madrid el
+        precio sube un {regionRise("13", "salesIndex")} y el sueldo un{" "}
+        {regionRise("13", "salary")}; en Baleares, un{" "}
         {regionRise("04", "salesIndex")} frente a un{" "}
-        {regionRise("04", "wageMedian")}. Solo en Extremadura sube más el
-        sueldo: {regionRise("11", "wageMedian")} frente a{" "}
-        {regionRise("11", "salesIndex")}.
+        {regionRise("04", "salary")}. Donde menos se separan, en Extremadura, el
+        precio sube un {regionRise("11", "salesIndex")} y el sueldo un{" "}
+        {regionRise("11", "salary")}.
       </>
     ),
     axis: {
-      x: `subida del precio de venta, ${BASE_YEAR}–${LAST_YEAR}, %`,
-      y: "subida del sueldo mediano, %",
+      x: `subida del precio de venta, ${BASE_YEAR}–${SALES_YEAR}, %`,
+      y: "subida del sueldo bruto medio, %",
     },
-    note: "Las dos subidas son de cada comunidad: el índice de precios de vivienda y el salario mediano de su encuesta, de 2013 a 2024.",
+    note: `Las dos subidas son de cada comunidad: su índice de precios de vivienda y su coste salarial por trabajador, de ${BASE_YEAR} a ${SALES_YEAR}, el último año entero del índice.`,
   },
 
   payment: {
     kicker: "La cuota",
-    title: "Los mismos años de sueldo, cinco puntos más de cuota.",
+    title: "Desde 2021, la cuota ha subido siete puntos.",
     body: (
       <>
         Casi nadie compra al contado. Con una hipoteca del 80 % al tipo y plazo
-        medios de cada año, la cuota de esa casa se llevaba el{" "}
-        <Read format={pct} relation={ONE_YEAR(2009)} value={effort("year")} />{" "}
-        del sueldo mediano en 2009, el{" "}
-        <Read format={pct} relation={ONE_YEAR(2021)} value={effort("year")} />{" "}
-        en 2021 y el{" "}
-        <Read
-          format={pct}
-          relation={ONE_YEAR(LAST_YEAR)}
-          value={effort("year")}
-        />{" "}
-        en {LAST_YEAR}. Entre 2021 y {LAST_YEAR} los años de sueldo apenas se
-        mueven; lo que cambia es el tipo de interés medio, del{" "}
-        <Read
-          format={pct}
-          relation={ONE_YEAR(2021)}
-          value={sum("year.mortgageRate")}
-        />{" "}
-        al{" "}
-        <Read
-          format={pct}
-          relation={ONE_YEAR(LAST_YEAR)}
-          value={sum("year.mortgageRate")}
-        />
-        .
+        medios de cada año, la cuota de esa casa se llevaba el {effortIn(2009)}{" "}
+        del sueldo en 2009, el {effortIn(2021)} en 2021 y el{" "}
+        {effortIn(LAST_YEAR)} en {NOW}: suben los años de sueldo, de{" "}
+        {years(2021)} a {years(LAST_YEAR)}, y el tipo de interés medio, del{" "}
+        {rateIn(2021)} al {rateIn(LAST_YEAR)}. El Banco de España lleva la misma
+        cuenta para el hogar mediano desde {BANK_YEAR}: en 1990, la cuota se
+        llevaba el {bankEffort(1990)} de su renta; en 2021, el{" "}
+        {bankEffort(2021)}; hoy, el {bankEffort(LAST_YEAR)}.
       </>
     ),
-    axis: "% del sueldo bruto mediano",
+    series: {
+      ours: "Sobre el sueldo de un trabajador (INE y MIVAU)",
+      bank: "Sobre la renta del hogar mediano (Banco de España)",
+    },
+    axis: "% del sueldo o de la renta",
     figures: { effort: "Cuota sobre el sueldo, en los años elegidos" },
-    note: "La cuota es la de un préstamo del 80 % del valor tasado, al tipo de interés y plazo medios de las hipotecas sobre viviendas constituidas cada año (INE), con cuotas mensuales iguales. Es una convención para comparar años, no la hipoteca de nadie. La estadística de hipotecas empieza en 2009.",
+    note: "Nuestra cuota es la de un préstamo del 80 % del valor tasado, al tipo de interés y plazo medios de las hipotecas sobre viviendas constituidas cada año (INE), con cuotas mensuales iguales, sobre el sueldo bruto medio; la estadística de hipotecas empieza en 2009. La del Banco de España es su «esfuerzo teórico»: las cuotas del primer año de un préstamo estándar del 80 %, sobre la renta disponible del hogar mediano. Son convenciones para comparar años, no la hipoteca de nadie.",
   },
 
   young: {
@@ -285,24 +331,26 @@ const copy: AffordabilityCopy = {
     body: (
       <>
         El banco presta el 80 %. El otro 20 %, más unos impuestos y gastos de
-        alrededor del 10 %, hay que tenerlo ahorrado: con el sueldo mediano, son{" "}
+        alrededor del 10 %, hay que tenerlo ahorrado. En {SURVEY_YEAR}, el
+        último año de la encuesta que da la mediana y el sueldo por edad, con el
+        sueldo mediano son{" "}
         <Read
           format={one}
-          relation={ONE_YEAR(LAST_YEAR)}
-          value={entry("year")}
+          relation={ONE_YEAR(SURVEY_YEAR)}
+          value={entry("year", "wageMedian")}
         />{" "}
         años de sueldo íntegro. Con el salario medio de 25 a 29 años, la cuota
         se lleva el{" "}
         <Read
           format={pct}
-          relation={ONE_YEAR(LAST_YEAR)}
+          relation={ONE_YEAR(SURVEY_YEAR)}
           value={effort("year", "wage25to29")}
         />{" "}
         del sueldo, frente al{" "}
         <Read
           format={pct}
-          relation={ONE_YEAR(LAST_YEAR)}
-          value={effort("year")}
+          relation={ONE_YEAR(SURVEY_YEAR)}
+          value={effort("year", "wageMedian")}
         />{" "}
         del mediano.
       </>
@@ -313,19 +361,20 @@ const copy: AffordabilityCopy = {
     },
     axis: "% del sueldo bruto",
     figures: {
-      effort: `Cuota sobre el sueldo de 25 a 29 años, ${LAST_YEAR}`,
-      entry: `Entrada, en años de ese sueldo, ${LAST_YEAR}`,
+      effort: `Cuota sobre el sueldo de 25 a 29 años, ${SURVEY_YEAR}`,
+      entry: `Entrada, en años de ese sueldo, ${SURVEY_YEAR}`,
     },
-    note: "Para la edad, el INE publica la media y no la mediana, y solo para toda España. El 10 % de impuestos y gastos es una aproximación: el impuesto de transmisiones va del 6 % al 11 % según la comunidad.",
+    note: "Este paso usa la Encuesta de Estructura Salarial, la única con la mediana y con el sueldo por edad, que llega a 2024. Para la edad, el INE publica la media y no la mediana, y solo para toda España. El 10 % de impuestos y gastos es una aproximación: el impuesto de transmisiones va del 6 % al 11 % según la comunidad.",
   },
 
   limits: {
     title: "Lo que estos datos no dicen",
     items: [
       "El valor tasado no es lo que se paga. El precio de venta del INE sí lo es, pero solo como índice, sin euros.",
-      "El salario es por trabajador, no por hogar: una pareja que cobra dos sueldos tarda la mitad.",
+      "El sueldo es la media por trabajador, no la mediana ni la renta de un hogar: una pareja que cobra dos sueldos tarda la mitad, y la mitad de los trabajadores cobra menos que la media.",
       "Los 90 m², la hipoteca del 80 % y el 10 % de gastos son convenciones para comparar años y comunidades, no el caso de nadie.",
-      `El último salario publicado es de ${LAST_YEAR}. Para 2025 hay precio y no sueldo, y no se divide por un sueldo estimado.`,
+      `${LAST_YEAR} son sus dos primeros trimestres, los publicados. El precio de venta del INE aún no tiene ninguno.`,
+      "Antes de 2000 solo está la serie del Banco de España, para toda España y por hogar: las comunidades empiezan en 2000.",
       "Todo va por comunidad: dentro de una comunidad, una capital y un pueblo cuentan historias distintas.",
       "Una media anual alisa los trimestres: el pico de un trimestre no se ve.",
     ],
@@ -337,12 +386,12 @@ const copy: AffordabilityCopy = {
     body: (
       <>
         <p>
-          Los datos de esta página dicen que la cifra oficial se queda corta: el
-          precio que se paga sube más del doble que el sueldo desde 2013, en 16
-          de 17 comunidades la casa gana al salario, y en Baleares y Madrid una
-          vivienda media ya cuesta más de diez años de sueldo íntegro. Quien
-          empieza cobra menos que la mediana y necesita años solo para la
-          entrada.
+          Los datos de esta página dicen que la vivienda vuelve a alejarse del
+          sueldo: cuesta lo que no costaba desde 2010, el precio que se paga
+          sube más del triple que el sueldo desde 2013, en las 17 comunidades la
+          casa gana al salario, y en Baleares y Madrid una vivienda media ya
+          cuesta diez años de sueldo íntegro o más. Quien empieza cobra menos
+          que la mediana y necesita años solo para la entrada.
         </p>
         <p>Proponemos tres cosas.</p>
         <ol className="flex list-decimal flex-col gap-4 ps-5">
@@ -379,10 +428,10 @@ const copy: AffordabilityCopy = {
     title: "Ninguna fuente lo dice sola. La respuesta sale al cruzarlas.",
     body: (
       <>
-        Seis tablas oficiales del Ministerio de Vivienda y del INE, cada una
-        fijada por su sha256, se unen por el código de cada comunidad y por el
-        año en un solo grafo, con el mismo programa de fossil que ejecuta keasy.
-        Las comprobaciones de{" "}
+        Nueve tablas oficiales del INE, del Ministerio de Vivienda, del Banco de
+        España y del IGN, cada una fijada por su sha256, se unen por el código
+        de cada comunidad y por el año en un solo grafo, con el mismo programa
+        de fossil que ejecuta keasy. Las comprobaciones de{" "}
         <a
           className={link}
           href="https://github.com/Kanzo-Tech/keasy.github.io/blob/main/data/stories/affordability/checks.sql"

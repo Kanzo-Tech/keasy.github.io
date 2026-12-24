@@ -40,6 +40,7 @@ const en = {
   "story.loading.attach": "Reading the graph's vertices and their links",
   "story.failed": "The graph did not load in this browser:",
   "story.graph.failed": "The graph could not be drawn:",
+  "story.graph.timeline": "Timeline",
   "story.source": "Source",
   "story.fetched": "fetched",
   "story.built":
@@ -75,6 +76,7 @@ const es: Record<keyof typeof en, string> = {
   "story.loading.attach": "Leyendo los nodos del grafo y sus enlaces",
   "story.failed": "El grafo no se ha podido cargar en este navegador:",
   "story.graph.failed": "El grafo no se ha podido dibujar:",
+  "story.graph.timeline": "Línea de tiempo",
   "story.source": "Fuente",
   "story.fetched": "descargada el",
   "story.built":
