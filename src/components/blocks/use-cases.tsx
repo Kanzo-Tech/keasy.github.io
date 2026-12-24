@@ -19,27 +19,41 @@ import { DEFAULT_LOCALE, localized, type Locale } from "@/i18n/ui";
 
 type Art = "bars" | "dots" | "lines";
 
+/** A question a sector asks, and its data story (its path, `/stories/<name>/`) once it exists. */
+interface Question {
+  question: string;
+  story?: string;
+}
+
 interface Sector {
   icon: LucideIcon;
   title: string;
-  question: string;
+  /** Its questions: one until a sector has a second story, which then has its own line on the card. */
+  questions: Question[];
   art: Art;
-  /** The sector's data story (its path, `/stories/<name>/`), once it exists; until then the card is the question alone. */
-  story?: string;
   /** The art's ground and ink, one chart colour each, so both follow the theme. */
   tint: string;
   ink: string;
 }
 
-// One data story per sector: a card links to its story once it exists, and until then is the
-// question the story will answer.
+// A card per sector: each question links to its story once it exists, and until then is the
+// question the story will answer. Housing has two, so its card holds both rather than taking a
+// second card from the sectors still waiting for one.
 const sectors: Sector[] = [
   {
     icon: House,
     title: "Housing",
-    question:
-      "If millions of homes stand empty, why is it so hard to find one?",
-    story: "/stories/housing/",
+    questions: [
+      {
+        question:
+          "If millions of homes stand empty, why is it so hard to find one?",
+        story: "/stories/housing/",
+      },
+      {
+        question: "How many years of pay does a home cost?",
+        story: "/stories/affordability/",
+      },
+    ],
     art: "bars",
     tint: "bg-chart-8/12",
     ink: "fill-chart-8",
@@ -47,7 +61,9 @@ const sectors: Sector[] = [
   {
     icon: HeartPulse,
     title: "Healthcare",
-    question: "Do rural patients wait longer for the same surgery?",
+    questions: [
+      { question: "Do rural patients wait longer for the same surgery?" },
+    ],
     art: "dots",
     tint: "bg-chart-5/12",
     ink: "fill-chart-5",
@@ -55,7 +71,9 @@ const sectors: Sector[] = [
   {
     icon: Users,
     title: "Social research",
-    question: "Who is falling out of the job market, and where?",
+    questions: [
+      { question: "Who is falling out of the job market, and where?" },
+    ],
     art: "lines",
     tint: "bg-chart-4/12",
     ink: "fill-chart-4",
@@ -63,7 +81,11 @@ const sectors: Sector[] = [
   {
     icon: FlaskConical,
     title: "Research",
-    question: "Does public research money keep going to the same few labs?",
+    questions: [
+      {
+        question: "Does public research money keep going to the same few labs?",
+      },
+    ],
     art: "dots",
     tint: "bg-chart-1/12",
     ink: "fill-chart-1",
@@ -71,8 +93,12 @@ const sectors: Sector[] = [
   {
     icon: Landmark,
     title: "Public spending",
-    question:
-      "Which contracts are split to stay just under the tender threshold?",
+    questions: [
+      {
+        question:
+          "Which contracts are split to stay just under the tender threshold?",
+      },
+    ],
     art: "lines",
     tint: "bg-chart-3/12",
     ink: "fill-chart-3",
@@ -80,7 +106,12 @@ const sectors: Sector[] = [
   {
     icon: Bus,
     title: "Transport",
-    question: "Which neighbourhoods are over an hour from a hospital by bus?",
+    questions: [
+      {
+        question:
+          "Which neighbourhoods are over an hour from a hospital by bus?",
+      },
+    ],
     art: "dots",
     tint: "bg-chart-2/12",
     ink: "fill-chart-2",
@@ -88,7 +119,9 @@ const sectors: Sector[] = [
   {
     icon: Truck,
     title: "Urban logistics",
-    question: "How many delivery vans cross the city centre half empty?",
+    questions: [
+      { question: "How many delivery vans cross the city centre half empty?" },
+    ],
     art: "bars",
     tint: "bg-chart-6/12",
     ink: "fill-chart-6",
@@ -148,38 +181,46 @@ const COPY = {
 };
 type Copy = (typeof COPY)["en"];
 
-/** Each sector's title and question in Spanish, in the order of `sectors`. */
-const SECTORS_ES: Pick<Sector, "title" | "question">[] = [
+/** Each sector's title and questions in Spanish, in the order of `sectors` and of its questions. */
+const SECTORS_ES: { title: string; questions: string[] }[] = [
   {
     title: "Vivienda",
-    question:
+    questions: [
       "Si hay millones de casas vacías, ¿por qué cuesta tanto encontrar una?",
+      "¿Cuántos años de sueldo cuesta una casa?",
+    ],
   },
   {
     title: "Sanidad",
-    question: "¿Esperan más los pacientes rurales por la misma operación?",
+    questions: ["¿Esperan más los pacientes rurales por la misma operación?"],
   },
   {
     title: "Investigación social",
-    question: "¿Quién se está quedando fuera del mercado laboral, y dónde?",
+    questions: ["¿Quién se está quedando fuera del mercado laboral, y dónde?"],
   },
   {
     title: "Investigación",
-    question:
+    questions: [
       "¿Sigue yendo el dinero público de investigación a los mismos pocos laboratorios?",
+    ],
   },
   {
     title: "Gasto público",
-    question:
+    questions: [
       "¿Qué contratos se trocean para quedarse justo por debajo del umbral de licitación?",
+    ],
   },
   {
     title: "Transporte",
-    question: "¿Qué barrios están a más de una hora de un hospital en autobús?",
+    questions: [
+      "¿Qué barrios están a más de una hora de un hospital en autobús?",
+    ],
   },
   {
     title: "Logística urbana",
-    question: "¿Cuántas furgonetas de reparto cruzan el centro medio vacías?",
+    questions: [
+      "¿Cuántas furgonetas de reparto cruzan el centro medio vacías?",
+    ],
   },
 ];
 
@@ -187,7 +228,14 @@ export const UseCases = ({ lang = DEFAULT_LOCALE }: { lang?: Locale }) => {
   const copy = COPY[lang];
   const shown =
     lang === "es"
-      ? sectors.map((s, i) => ({ ...s, ...SECTORS_ES[i] }))
+      ? sectors.map((s, i) => ({
+          ...s,
+          title: SECTORS_ES[i].title,
+          questions: s.questions.map((q, j) => ({
+            ...q,
+            question: SECTORS_ES[i].questions[j],
+          })),
+        }))
       : sectors;
   const track = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -282,7 +330,7 @@ export const UseCases = ({ lang = DEFAULT_LOCALE }: { lang?: Locale }) => {
 function SectorCard({
   copy,
   lang,
-  sector: { icon: Icon, title, question, story, art, tint, ink },
+  sector: { icon: Icon, title, questions, art, tint, ink },
   seed,
 }: {
   copy: Copy;
@@ -290,6 +338,11 @@ function SectorCard({
   sector: Sector;
   seed: number;
 }) {
+  const quote = (question: string) =>
+    lang === "es" ? `«${question}»` : `“${question}”`;
+  const story = questions.some((q) => q.story);
+  // One question is the whole card, linked as a whole; two are a link each.
+  const only = questions.length === 1 ? questions[0] : undefined;
   const card = (
     <article className="bg-card rounded-box flex h-80 w-68 flex-col overflow-hidden border">
       <div className={`relative h-32 shrink-0 ${tint}`}>
@@ -312,16 +365,36 @@ function SectorCard({
           <Icon aria-hidden className="text-primary size-3.5" />
           {title}
         </span>
-        <p className="font-display text-lg leading-snug font-medium tracking-tight">
-          {lang === "es" ? `«${question}»` : `“${question}”`}
-        </p>
+        {only ? (
+          <p className="font-display text-lg leading-snug font-medium tracking-tight">
+            {quote(only.question)}
+          </p>
+        ) : (
+          questions.map(({ question, story: path }) => (
+            <p
+              className="font-display leading-snug font-medium tracking-tight"
+              key={question}
+            >
+              {path ? (
+                <a
+                  className="hover:text-primary underline-offset-4 hover:underline"
+                  href={localized(path, lang)}
+                >
+                  {quote(question)}
+                </a>
+              ) : (
+                quote(question)
+              )}
+            </p>
+          ))
+        )}
       </div>
     </article>
   );
-  if (!story) return card;
+  if (!only?.story) return card;
   return (
     <a
-      href={localized(story, lang)}
+      href={localized(only.story, lang)}
       className="rounded-box block transition-shadow hover:shadow-md"
     >
       {card}
