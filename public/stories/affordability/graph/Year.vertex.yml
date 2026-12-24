@@ -13,11 +13,27 @@ property_groups:
         data_type: double
         is_primary: false
         is_nullable: true
+      - name: householdEffort
+        data_type: double
+        is_primary: false
+        is_nullable: true
       - name: mortgageRate
         data_type: double
         is_primary: false
         is_nullable: true
       - name: mortgageTerm
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: priceToIncome
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: quarters
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: salary
         data_type: double
         is_primary: false
         is_nullable: true
@@ -55,6 +71,14 @@ property_groups:
         is_nullable: true
       - name: year
         data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: latitude
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: longitude
+        data_type: double
         is_primary: false
         is_nullable: true
       - name: name
