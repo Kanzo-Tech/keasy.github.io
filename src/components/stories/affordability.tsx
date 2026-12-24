@@ -95,13 +95,23 @@ export const YOUNG_YEARS: Pattern = [
 export const ONE_YEAR = (year: number): Pattern => [
   { as: "year", type: "Year", where: `year = ${year}` },
 ];
-/** Each region in the current year, with its name: Ceuta and Melilla are not surveyed. */
+/**
+ * Each region in the current year, with its name: Ceuta and Melilla are not surveyed. It starts
+ * from the region, so a bar picked is a clause on the region and not on its year: the line under
+ * the map then draws every year of it, where a clause on the region-year kept that year alone.
+ */
 export const REGIONS_LAST: Pattern = [
+  { as: "region", type: "Region" },
+  { edge: "region", direction: "in" },
   {
     as: "ry",
     type: "RegionYear",
     where: `year = ${LAST_YEAR} AND salary IS NOT NULL`,
   },
+];
+/** Each surveyed region in every year it is surveyed: 2000 on. */
+export const REGIONS_PAID: Pattern = [
+  { as: "ry", type: "RegionYear", where: "salary IS NOT NULL" },
   { edge: "region" },
   { as: "region", type: "Region" },
 ];
@@ -235,6 +245,8 @@ export interface AffordabilityCopy {
     title: ReactNode;
     body: ReactNode;
     axis: string;
+    /** The line under the map: its axis, and its two series' keys. */
+    trend: { axis: string; chosen: string; all: string };
     note: string;
   };
   rise: {
@@ -489,6 +501,34 @@ export function AffordabilityStory({
               by `year`: a window brushed or played keeps those years' vertices, and a lasso around
               a region narrows the bars and the figures above. */}
           <StoryGraph time="year" title="name" x="longitude" y="latitude" />
+          {/* How it moved, crossfiltered: the 17 surveyed regions taken together, faint and
+              unfiltered, and in front the same over what the bars, the map or the timeline keep.
+              Each year's point is the kept regions' prices over their wages, summed, so two regions
+              read as one place rather than as a mean of two ratios. */}
+          <Key
+            items={[
+              { label: copy.where.trend.chosen, color: SALES },
+              { label: copy.where.trend.all, color: QUIET },
+            ]}
+          />
+          <ChartRoot height={280} relation={REGIONS_PAID}>
+            <ChartLineY
+              filterBy={null}
+              stroke={QUIET}
+              strokeDasharray="5 4"
+              strokeWidth={2}
+              x="ry.year"
+              y={yearsOfPay("ry")}
+            />
+            <ChartLineY
+              stroke={SALES}
+              strokeWidth={2.5}
+              x="ry.year"
+              y={yearsOfPay("ry")}
+            />
+            <ChartAxisX label={null} tickFormat={String} />
+            <ChartAxisY grid label={copy.where.trend.axis} />
+          </ChartRoot>
           <SourceNote
             ask={ASKS.where}
             note={copy.where.note}

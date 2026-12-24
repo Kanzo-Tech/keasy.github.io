@@ -267,14 +267,20 @@ const copy: AffordabilityCopy = {
         and in the Basque Country {region("16")}. In Castilla-La Mancha,{" "}
         {region("08")}. The Balearic Islands are the only region already past
         their {PEAK_YEAR} peak, when a home cost {region("04", PEAK_YEAR)}. Pick
-        a region in the bars or draw around it on the map, and move the timeline
-        to see its years.
+        a region in the bars or draw around it on the map, and the line below
+        counts its years from 2000 to now; the map&apos;s timeline narrows the
+        years.
       </>
     ),
     axis: `years of mean gross pay, ${NOW_SHORT}`,
     figures: {
       years: "Years of pay in what is picked",
       price: "A 90 m² home, mean of what is picked",
+    },
+    trend: {
+      axis: "years of mean gross pay, 2000–2026",
+      chosen: "What is picked",
+      all: "All 17 regions together",
     },
     note: "Price and pay are each region's own: a provincial price is never set against a regional wage. Ceuta and Melilla have prices but are not in the labour cost survey, so they are left out of the bars. The map is the graph the page reads: each region at its capital's point (IGN), with its years on it, and Spain's on Madrid. The timeline counts every vertex by year; pick or play years, and the map keeps theirs.",
   },

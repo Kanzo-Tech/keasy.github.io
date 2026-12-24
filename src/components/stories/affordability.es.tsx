@@ -264,14 +264,19 @@ const copy: AffordabilityCopy = {
         en el País Vasco {region("16")}. En Castilla-La Mancha, {region("08")}.
         Baleares es la única comunidad que ya pasa de su pico de {PEAK_YEAR},
         cuando costaba {region("04", PEAK_YEAR)}. Elige una comunidad en las
-        barras o rodéala en el mapa, y mueve la línea de tiempo para ver sus
-        años.
+        barras o rodéala en el mapa y la línea de abajo pasa a contar sus años,
+        de 2000 a hoy; la línea de tiempo del mapa acota los años.
       </>
     ),
     axis: `años de sueldo bruto medio, ${NOW_SHORT}`,
     figures: {
       years: "Años de sueldo en lo elegido",
       price: "Una casa de 90 m², media de lo elegido",
+    },
+    trend: {
+      axis: "años de sueldo bruto medio, 2000–2026",
+      chosen: "Lo elegido",
+      all: "Las 17 comunidades juntas",
     },
     note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de coste laboral, y quedan fuera de las barras. El mapa es el grafo que lee la página: cada comunidad en el punto de su capital (IGN), con sus años encima, y los de España en Madrid. La línea de tiempo cuenta todos los nodos por año; al elegir o reproducir años, el mapa se queda con los suyos.",
   },

@@ -71,6 +71,7 @@ export function StoryGraph({
           <ChartTimeline
             className="border-t px-3 pt-2"
             field={time}
+            height={64}
             relation={verticesOf(graph)}
             title={`${t(locale)("story.graph.timeline")}: ${time}`}
           />
