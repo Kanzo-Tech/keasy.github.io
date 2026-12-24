@@ -15,19 +15,25 @@ import { t } from "@/i18n/ui";
 
 /**
  * The story's graph as keasy's Discover draws it: the canvas with its toolbar and legend, full width,
- * on the step's selection. Discover's search and inspector are left out: the story asks the reader
- * to draw around a region, not to look a town up, and the side panel took a quarter of the map. A click or a lasso on the canvas is a clause
- * the step's figures filter by, so the reader can draw around a province's towns and read their sum.
+ * on the step's selection. Discover's search and inspector are left out: a story asks the reader to
+ * draw around a part of the graph, not to look a vertex up, and the side panel took a quarter of the
+ * canvas. A click or a lasso on the canvas is a clause the step's figures filter by.
  *
- * Drawn as a map: `x` and `y` are the vertices' own longitude and latitude, the IGN's point for each
- * capital, so the data places the points and nothing simulates. A province sits on its capital city
- * and its edges reach out to its towns. The few towns the IGN marks no capital for have no position;
- * the legend and the counts say so, and nothing guesses one.
- *
- * Colour is the vertex type and size the empty homes, so a town with many empty homes stands out;
- * the label is the INE's name.
+ * Colour is the vertex type; `r` sizes a vertex by a property and `title` labels it. With `x` and
+ * `y` the data place the vertices and nothing simulates; without them the layout does. Each story
+ * says at its call why it draws what it draws.
  */
-export function HousingGraph() {
+export function StoryGraph({
+  r,
+  title,
+  x,
+  y,
+}: {
+  r?: string;
+  title?: string;
+  x?: string;
+  y?: string;
+}) {
   const { engine, graph, locale } = useStory();
   const { selection } = useMosaic();
   const [failure, setFailure] = useState<unknown>(null);
@@ -38,10 +44,10 @@ export function HousingGraph() {
         filterBy={selection}
         graph={graph}
         onFailure={setFailure}
-        r="vacant"
-        title="name"
-        x="longitude"
-        y="latitude"
+        r={r}
+        title={title}
+        x={x}
+        y={y}
       >
         <GraphCanvas className="min-h-0 flex-1">
           <GraphToolbar
