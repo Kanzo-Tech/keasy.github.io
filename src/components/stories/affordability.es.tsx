@@ -287,8 +287,9 @@ const copy: AffordabilityCopy = {
         casa cuesta {region("13")} años de sueldo, en Canarias {region("05")} y
         en el País Vasco {region("16")}. En Castilla-La Mancha, {region("08")}.
         Baleares es la única comunidad que ya pasa de su pico de {PEAK_YEAR},
-        cuando costaba {region("04", PEAK_YEAR)}. Elige una comunidad en las
-        barras y el grafo de abajo enciende sus años, de {FIRST_YEAR} a hoy.
+        cuando costaba {region("04", PEAK_YEAR)}. Debajo, cada comunidad es una
+        línea de {FIRST_YEAR} a hoy, y España la gruesa, en color; elige una
+        comunidad en las barras y su línea se queda encendida.
       </>
     ),
     axis: `años de sueldo bruto medio, ${NOW_SHORT}`,
@@ -296,17 +297,10 @@ const copy: AffordabilityCopy = {
       years: "Años de sueldo en lo elegido",
       price: "Una casa de 90 m², media de lo elegido",
     },
-    graph: (
-      <>
-        El grafo que lee la página, dibujado como una gráfica: cada punto es una
-        comunidad en un año, a la altura de los años de sueldo que costaba una
-        casa ese año, y cada año se une al siguiente, así que cada comunidad es
-        una línea de {FIRST_YEAR} a {NOW}. España es la línea de otro color, y
-        cada raya vertical une una comunidad con España en el mismo año: lo
-        lejos que está de la media.
-      </>
-    ),
-    note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de coste laboral, y quedan fuera de las barras y del grafo. En el grafo, la horizontal es el año y la vertical los años de sueldo; las comunidades, sin año propio, no se dibujan.",
+    lines: `Años de sueldo que cuesta una casa de 90 m², por comunidad, de ${FIRST_YEAR} a ${NOW_SHORT}`,
+    linesAxis: "años de sueldo bruto medio",
+    spain: "España",
+    note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de coste laboral, y quedan fuera de las barras y de las líneas. Cada línea es la de una comunidad; pasa el ratón por una para ver cuál es.",
   },
 
   rise: {

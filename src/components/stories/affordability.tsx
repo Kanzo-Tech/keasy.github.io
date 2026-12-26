@@ -21,7 +21,6 @@ import { column, isIn, literal, max, sql, sum } from "@kanzo-tech/mosaic";
 
 import { SourceNote, type Source } from "./source-note";
 import { StoryEngine, StoryStep } from "./story-engine";
-import { StoryGraph } from "./story-graph";
 import { Figure, Lead, Program, Step, formats } from "./story-parts";
 import SHAPES from "../../../public/stories/affordability/graph/shapes.shex?raw";
 
@@ -123,6 +122,25 @@ export const REGIONS_LAST: Pattern = [
     where: `year = ${LAST_YEAR} AND salary IS NOT NULL`,
   },
 ];
+/**
+ * Every surveyed year of every region, with Spain's same year beside it: the lines of step 3. It
+ * starts from the region, as the bars do, so a bar picked is a clause on the region and its whole
+ * line answers. Spain's year comes through each region-year's own edge to it, so Spain's line is
+ * read from the rows that draw the regions, with no second relation.
+ */
+export const REGION_YEARS: Pattern = [
+  { as: "region", type: "Region" },
+  { edge: "region", direction: "in" },
+  { as: "ry", type: "RegionYear", where: "salary IS NOT NULL" },
+  { edge: "inYear" },
+  { as: "year", type: "Year" },
+];
+/**
+ * The regions step 3 names in its title and its text, labelled at the end of their lines; the
+ * other twelve sit too close to each other to label (Asturias and Galicia both at 5.8) and are
+ * named on hover. By the INE's code: Balears, Madrid, Castilla-La Mancha, Extremadura.
+ */
+const NAMED_REGIONS = ["04", "13", "08", "11"];
 /** Each region in the notaries' last full year: Ceuta and Melilla are not in their tables. */
 export const REGIONS_NOTARY: Pattern = [
   { as: "region", type: "Region" },
@@ -221,7 +239,8 @@ x = year.year, y = year.oecdPriceToIncome (the OECD's, 2015 = 100, from ${DEMOCR
 x = year.year, y = 100 * year.salesIndex / salesIndex in ${BASE_YEAR} (and the same for appraisedPerM2 and salary)`,
   where: `MATCH (region:Region)<-[:region]-(ry:RegionYear WHERE year = ${LAST_YEAR})
 x = ${HOME_M2} * ry.appraisedPerM2 / ry.salary, y = region.name
-the graph: every Year and RegionYear at x = year, y = yearsOfPay, each joined to its next`,
+MATCH (region:Region)<-[:region]-(ry:RegionYear)-[:inYear]->(year:Year)
+a line per region.name: x = ry.year, y = ry.yearsOfPay; Spain's: x = year.year, y = year.yearsOfPay`,
   rise: `MATCH (ry:RegionYear WHERE year IN (${BASE_YEAR}, ${SALES_YEAR}))-[:region]->(region:Region)
 x = 100 * (salesIndex in ${SALES_YEAR} / salesIndex in ${BASE_YEAR} - 1), y = the same for salary, by region.name`,
   buyers: `MATCH (year:Year WHERE sales IS NOT NULL)
@@ -280,8 +299,12 @@ export interface AffordabilityCopy {
     title: ReactNode;
     body: ReactNode;
     axis: string;
-    /** What the graph under the bars draws, said above it. */
-    graph: ReactNode;
+    /** What the lines under the bars measure: their title. */
+    lines: string;
+    /** The lines' vertical axis. */
+    linesAxis: string;
+    /** Spain's line's label. */
+    spain: string;
     note: string;
   };
   rise: {
@@ -553,15 +576,74 @@ export function AffordabilityStory({
             <ChartAxisX grid label={copy.where.axis} />
             <ChartAxisY label={null} />
           </ChartRoot>
-          {/* The graph the page reads, drawn as the story's own chart: every year of Spain and of
-              each region at x = its year and y = its years of pay, each joined to its next, so a
-              region is a line of its years and Spain is another, and a region-year's edge to Spain's
-              year is the gap between them. A region has no year and is not drawn. A bar picked is a
-              clause on the region, so its whole line stays lit; a lasso picks years. */}
-          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
-            {copy.where.graph}
-          </p>
-          <StoryGraph title="name" x="year" y="yearsOfPay" />
+          {/* Every region's years of pay from 2000, one line each, with Spain over them: the
+              fluctuation the bars, a single year, cannot show. Readable with nothing picked —
+              the regions in one quiet ink, Spain in the foreground, the regions the text names
+              labelled at their ends — and a bar picked keeps its region's line in that ink and
+              leaves the rest grey, the crossfilter pair the bars above draw. ChartHighlight was
+              tried first and dimmed nothing: a clause on the bars' relation did not reach it. The graph
+              the page reads was drawn here as a canvas; it said less than this chart and is gone
+              from the step until it can carry axes and a label per line. */}
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium">{copy.where.lines}</p>
+            <ChartRoot
+              height={420}
+              margin={{ top: 12, right: 112, bottom: 32, left: 40 }}
+              relation={REGION_YEARS}
+            >
+              <ChartLineY
+                filterBy={null}
+                stroke={QUIET}
+                strokeOpacity={0.3}
+                strokeWidth={1.25}
+                x="ry.year"
+                y="ry.yearsOfPay"
+                z="region.name"
+              />
+              <ChartLineY
+                stroke="var(--foreground)"
+                strokeOpacity={0.6}
+                strokeWidth={1.25}
+                tip
+                x="ry.year"
+                y="ry.yearsOfPay"
+                z="region.name"
+              />
+              <ChartLineY
+                filterBy={null}
+                stroke={SALES}
+                strokeWidth={3}
+                x="year.year"
+                y="year.yearsOfPay"
+              />
+              <ChartText
+                dx={6}
+                fill="var(--foreground)"
+                filterBy={null}
+                fontSize={11}
+                text={sql`CASE WHEN ${field("ry", "year")} = ${LAST_YEAR} AND ${isIn(
+                  field("region", "code"),
+                  NAMED_REGIONS.map((code) => literal(code)),
+                )} THEN split_part(${field("region", "name")}, ',', 1) END`}
+                textAnchor="start"
+                x="ry.year"
+                y="ry.yearsOfPay"
+              />
+              <ChartText
+                dx={6}
+                fill={SALES}
+                filterBy={null}
+                fontSize={12}
+                fontWeight={600}
+                text={sql`CASE WHEN ${field("year", "year")} = ${LAST_YEAR} THEN ${literal(copy.where.spain)} END`}
+                textAnchor="start"
+                x="year.year"
+                y="year.yearsOfPay"
+              />
+              <ChartAxisX label={null} tickFormat={String} />
+              <ChartAxisY grid label={copy.where.linesAxis} />
+            </ChartRoot>
+          </div>
           <SourceNote
             ask={ASKS.where}
             note={copy.where.note}

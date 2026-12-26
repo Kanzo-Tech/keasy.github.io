@@ -289,9 +289,9 @@ const copy: AffordabilityCopy = {
         costs {region("13")} years of pay, in the Canary Islands {region("05")}{" "}
         and in the Basque Country {region("16")}. In Castilla-La Mancha,{" "}
         {region("08")}. The Balearic Islands are the only region already past
-        their {PEAK_YEAR} peak, when a home cost {region("04", PEAK_YEAR)}. Pick
-        a region in the bars and the graph below lights its years, from{" "}
-        {FIRST_YEAR} to now.
+        their {PEAK_YEAR} peak, when a home cost {region("04", PEAK_YEAR)}.
+        Below, each region is a line from {FIRST_YEAR} to now, and Spain is the
+        thick one, in colour; pick a region in the bars and its line stays lit.
       </>
     ),
     axis: `years of mean gross pay, ${NOW_SHORT}`,
@@ -299,16 +299,10 @@ const copy: AffordabilityCopy = {
       years: "Years of pay in what is picked",
       price: "A 90 m² home, mean of what is picked",
     },
-    graph: (
-      <>
-        The graph the page reads, drawn as a chart: each point is a region in a
-        year, as high as the years of pay a home cost that year, and each year
-        is joined to the next, so each region is a line from {FIRST_YEAR} to{" "}
-        {NOW}. Spain is the line in another colour, and each vertical stroke
-        joins a region to Spain in the same year: how far it is from the mean.
-      </>
-    ),
-    note: "Price and pay are each region's own: a provincial price is never set against a regional wage. Ceuta and Melilla have prices but are not in the labour cost survey, so they are left out of the bars and the graph. In the graph, across is the year and up the years of pay; the regions, with no year of their own, are not drawn.",
+    lines: `Years of pay a 90 m² home costs, by region, from ${FIRST_YEAR} to ${NOW_SHORT}`,
+    linesAxis: "years of mean gross pay",
+    spain: "Spain",
+    note: "Price and pay are each region's own: a provincial price is never set against a regional wage. Ceuta and Melilla have prices but are not in the labour cost survey, so they are left out of the bars and the lines. Each line is a region's; hover one to see which.",
   },
 
   rise: {
