@@ -4,14 +4,17 @@ import {
   AffordabilityStory,
   BANK_YEAR,
   BASE_YEAR,
+  DEMOCRACY_YEAR,
   FIRST_YEAR,
   LAST_YEAR,
+  NOTARY_YEAR,
   ONE_REGION,
   ONE_YEAR,
   PAID_YEARS,
   PEAK_YEAR,
   SALES_YEAR,
   SURVEY_YEAR,
+  cashShare,
   effort,
   entry,
   rise,
@@ -25,7 +28,7 @@ import { Read } from "./story-read";
 // Cada cifra de una frase es un `Read` sobre el grafo; lo que una frase dice con palabras («más del
 // triple», «las 17», «siete puntos») es una comprobación en data/stories/affordability/checks.sql.
 
-const { pct, one } = formats("es");
+const { pct, one, whole } = formats("es");
 const link = "underline underline-offset-2 hover:text-foreground";
 const strong = "text-foreground font-medium";
 const plus = (n: number) => `+${pct(n)}`;
@@ -42,11 +45,28 @@ const bankYears = (year: number) => (
     value={sum("year.priceToIncome")}
   />
 );
-const bankEffort = (year: number) => (
+const oecd = (year: number) => (
+  <Read
+    format={whole}
+    relation={ONE_YEAR(year)}
+    value={sum("year.oecdPriceToIncome")}
+  />
+);
+const cash = (year: number) => (
+  <Read format={pct} relation={ONE_YEAR(year)} value={cashShare("year")} />
+);
+const regionCash = (code: string) => (
+  <Read
+    format={pct}
+    relation={ONE_REGION(code, [NOTARY_YEAR])}
+    value={cashShare("ry")}
+  />
+);
+const companies = (year: number) => (
   <Read
     format={pct}
     relation={ONE_YEAR(year)}
-    value={sum("year.householdEffort")}
+    value={sum("year.companyBuyers")}
   />
 );
 const region = (code: string, year = LAST_YEAR) => (
@@ -70,17 +90,6 @@ const spainRise = (property: string, from: number, to: number) => (
     value={rise("year", property, from, to)}
   />
 );
-const effortIn = (year: number, wage?: string) => (
-  <Read format={pct} relation={ONE_YEAR(year)} value={effort("year", wage)} />
-);
-const rateIn = (year: number) => (
-  <Read
-    format={pct}
-    relation={ONE_YEAR(year)}
-    value={sum("year.mortgageRate")}
-  />
-);
-
 const copy: AffordabilityCopy = {
   sources: {
     appraised: {
@@ -125,6 +134,25 @@ const copy: AffordabilityCopy = {
       reference: "mensual, desde 2009, hipotecas sobre viviendas",
       retrieved: "24 dic. 2026",
     },
+    oecd: {
+      label: "OCDE, Analytical house price indicators",
+      href: "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_AN_HOUSE_PRICES%40DF_HOUSE_PRICES&df[ag]=OECD.ECO.MPD",
+      reference: `trimestral, España, ${DEMOCRACY_YEAR}–${LAST_YEAR} T2, 2015 = 100`,
+      retrieved: "26 dic. 2026",
+    },
+    notaries: {
+      label: "Centro de Información Estadística del Notariado, anexo de tablas",
+      href: "https://www.notariado.org/liferay/c/document_library/get_file?uuid=0c5f46fe-5c57-4a02-8a18-6ed5b70ac0c3&groupId=2289837",
+      reference: `anual, 2007–${NOTARY_YEAR} (${NOTARY_YEAR} provisional), compraventas de vivienda y préstamos para comprarla`,
+      retrieved: "26 dic. 2026",
+    },
+    buyers: {
+      label:
+        "INE, Estadística de Transmisiones de Derechos de la Propiedad, tabla 50272",
+      href: "https://www.ine.es/jaxiT3/Tabla.htm?t=50272",
+      reference: `anual, 2007–${NOTARY_YEAR}, compraventas de vivienda según transmitente y titular`,
+      retrieved: "26 dic. 2026",
+    },
   },
 
   hero: {
@@ -145,9 +173,9 @@ const copy: AffordabilityCopy = {
         Sin comer, sin pagar alquiler, sin gastar nada. En {FIRST_YEAR} eran{" "}
         {years(FIRST_YEAR)}; en lo alto de la burbuja, en {PEAK_YEAR},{" "}
         {years(PEAK_YEAR)}. Hoy es lo más alto desde 2010. Esta página cruza ese
-        precio con lo que se paga de verdad en las compraventas, con cuarenta
-        años de datos del Banco de España, con cada comunidad, con el tipo de
-        interés de las hipotecas y con lo que cobra quien tiene 27 años.
+        precio con la renta desde {DEMOCRACY_YEAR}, con lo que se paga de verdad
+        en las compraventas, con cada comunidad, con cuántos compran sin
+        hipoteca y con lo que cobra quien tiene 27 años.
       </>
     ),
     figures: {
@@ -158,32 +186,28 @@ const copy: AffordabilityCopy = {
   },
 
   official: {
-    kicker: "Cuarenta años",
-    title: (
-      <>
-        En {BANK_YEAR}, {bankYears(BANK_YEAR)} años de renta. Hoy,{" "}
-        {bankYears(LAST_YEAR)}.
-      </>
-    ),
+    kicker: `Desde ${DEMOCRACY_YEAR}`,
+    title: "Frente a la renta, una casa cuesta hoy más del doble que en 1982.",
     body: (
       <>
-        El Banco de España calcula desde {BANK_YEAR} cuántos años de renta del
-        hogar mediano cuesta una vivienda: {bankYears(BANK_YEAR)} en {BANK_YEAR}
-        , {bankYears(1991)} en 1991, {bankYears(PEAK_YEAR)} en {PEAK_YEAR} y{" "}
-        {bankYears(LAST_YEAR)} en {NOW}. Nuestra cuenta, con el sueldo de un
-        trabajador en vez de la renta de un hogar, empieza en {FIRST_YEAR} y
-        dibuja lo mismo: {years(FIRST_YEAR)} años, {years(PEAK_YEAR)} en la
-        burbuja, {years(2015)} en 2015 y {years(LAST_YEAR)} ahora. Dos burbujas
-        y una tercera subida. Arrastra sobre el gráfico para elegir años.
+        La OCDE compara desde los años setenta el precio de la vivienda con la
+        renta disponible por habitante, en un índice que vale 100 en 2015. En la
+        Transición, en 1978, llegó a {oecd(1978)}; con la crisis de los ochenta
+        cayó a {oecd(1982)} en 1982. La primera burbuja lo subió a {oecd(1991)}{" "}
+        en 1991, la segunda a {oecd(PEAK_YEAR)} en {PEAK_YEAR}, la crisis lo
+        bajó a {oecd(2015)} en 2015 y en {NOW} está en {oecd(LAST_YEAR)}, lo más
+        alto desde 2010. En años de sueldo, nuestra cuenta desde {FIRST_YEAR}:{" "}
+        {years(FIRST_YEAR)} años, {years(PEAK_YEAR)} en la burbuja,{" "}
+        {years(2015)} en 2015 y {years(LAST_YEAR)} ahora. El Banco de España, en
+        años de renta del hogar mediano: {bankYears(BANK_YEAR)} en {BANK_YEAR},{" "}
+        {bankYears(PEAK_YEAR)} en {PEAK_YEAR} y {bankYears(LAST_YEAR)} hoy.
+        Arrastra sobre el gráfico para elegir años.
       </>
     ),
-    series: {
-      ours: "Años de sueldo por trabajador (INE y MIVAU)",
-      bank: "Años de renta del hogar mediano (Banco de España)",
-    },
-    axis: "años",
+    switch: `La línea de puntos marca ${BANK_YEAR}: hasta 1986 la OCDE usa los precios del área de Madrid (Banco Hipotecario), y desde ${BANK_YEAR}, los de toda España. Parte del salto de ese año es el cambio de fuente, no el mercado.`,
+    axis: "precio de la vivienda / renta por habitante, 2015 = 100",
     figures: { years: "Años de sueldo, en los años elegidos" },
-    note: `Nuestra línea es el valor tasado medio de cada año (la media de sus trimestres) por 90 m², entre el sueldo bruto medio de ese año. La del Banco de España es su propio indicador: una vivienda libre de 93,75 m² entre la renta bruta estimada del hogar mediano. Miden cosas distintas (otra superficie, la renta de un hogar en vez del sueldo de un trabajador), así que la altura de una línea no se compara con la de la otra; sus tramos sí, y las dos marcan los mismos tramos: suben hasta 2007, bajan hasta 2013 y vuelven a subir desde 2021. Antes de ${BANK_YEAR} no hay una serie oficial comparable.`,
+    note: `Es el índice de la OCDE de precio de la vivienda sobre renta («price-to-income»): el índice de precios nominales de la vivienda entre la renta disponible nominal por habitante, desestacionalizado, con 2015 = 100; cada año es la media de sus trimestres. No dice cuántos años cuesta una casa, sino cuánto más o menos que en 2015. Los años de sueldo son el valor tasado de 90 m² entre el sueldo bruto medio, y los del Banco de España, una vivienda de 93,75 m² entre la renta del hogar mediano: tres medidas distintas que marcan los mismos tramos. Antes de 1995 no hay precios por comunidad ni antes de ${FIRST_YEAR} sueldos, así que las comunidades empiezan en ${FIRST_YEAR}; no se rellena ni se empalma nada.`,
   },
 
   thermometers: {
@@ -264,8 +288,7 @@ const copy: AffordabilityCopy = {
         en el País Vasco {region("16")}. En Castilla-La Mancha, {region("08")}.
         Baleares es la única comunidad que ya pasa de su pico de {PEAK_YEAR},
         cuando costaba {region("04", PEAK_YEAR)}. Elige una comunidad en las
-        barras o rodéala en el mapa y la línea de abajo pasa a contar sus años,
-        de 2000 a hoy; la línea de tiempo del mapa acota los años.
+        barras y el grafo de abajo enciende sus años, de {FIRST_YEAR} a hoy.
       </>
     ),
     axis: `años de sueldo bruto medio, ${NOW_SHORT}`,
@@ -273,12 +296,17 @@ const copy: AffordabilityCopy = {
       years: "Años de sueldo en lo elegido",
       price: "Una casa de 90 m², media de lo elegido",
     },
-    trend: {
-      axis: "años de sueldo bruto medio, 2000–2026",
-      chosen: "Lo elegido",
-      all: "Las 17 comunidades juntas",
-    },
-    note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de coste laboral, y quedan fuera de las barras. El mapa es el grafo que lee la página: cada comunidad en el punto de su capital (IGN), con sus años encima, y los de España en Madrid. La línea de tiempo cuenta todos los nodos por año; al elegir o reproducir años, el mapa se queda con los suyos.",
+    graph: (
+      <>
+        El grafo que lee la página, dibujado como una gráfica: cada punto es una
+        comunidad en un año, a la altura de los años de sueldo que costaba una
+        casa ese año, y cada año se une al siguiente, así que cada comunidad es
+        una línea de {FIRST_YEAR} a {NOW}. España es la línea de otro color, y
+        cada raya vertical une una comunidad con España en el mismo año: lo
+        lejos que está de la media.
+      </>
+    ),
+    note: "Precio y sueldo son los de cada comunidad: no se mezcla un precio provincial con un sueldo autonómico. Ceuta y Melilla tienen precio pero no salen en la encuesta de coste laboral, y quedan fuera de las barras y del grafo. En el grafo, la horizontal es el año y la vertical los años de sueldo; las comunidades, sin año propio, no se dibujan.",
   },
 
   rise: {
@@ -304,29 +332,37 @@ const copy: AffordabilityCopy = {
     note: `Las dos subidas son de cada comunidad: su índice de precios de vivienda y su coste salarial por trabajador, de ${BASE_YEAR} a ${SALES_YEAR}, el último año entero del índice.`,
   },
 
-  payment: {
-    kicker: "La cuota",
-    title: "Desde 2021, la cuota ha subido siete puntos.",
+  buyers: {
+    kicker: "Quién puede comprar",
+    title: "Casi la mitad de las casas se compran sin hipoteca.",
     body: (
       <>
-        Casi nadie compra al contado. Con una hipoteca del 80 % al tipo y plazo
-        medios de cada año, la cuota de esa casa se llevaba el {effortIn(2009)}{" "}
-        del sueldo en 2009, el {effortIn(2021)} en 2021 y el{" "}
-        {effortIn(LAST_YEAR)} en {NOW}: suben los años de sueldo, de{" "}
-        {years(2021)} a {years(LAST_YEAR)}, y el tipo de interés medio, del{" "}
-        {rateIn(2021)} al {rateIn(LAST_YEAR)}. El Banco de España lleva la misma
-        cuenta para el hogar mediano desde {BANK_YEAR}: en 1990, la cuota se
-        llevaba el {bankEffort(1990)} de su renta; en 2021, el{" "}
-        {bankEffort(2021)}; hoy, el {bankEffort(LAST_YEAR)}.
+        Según los notarios, en {NOTARY_YEAR} el {cash(NOTARY_YEAR)} de las
+        viviendas se compró sin préstamo hipotecario. No es un máximo: en{" "}
+        {PEAK_YEAR}, con el crédito fácil, era el {cash(PEAK_YEAR)}; en{" "}
+        {BASE_YEAR}, sin crédito, el {cash(BASE_YEAR)}. Desde entonces baja, con
+        un repunte en 2023 ({cash(2023)}). Hoy se compra sin hipoteca más que en
+        la burbuja y menos que en la crisis. Por comunidades, en la Comunitat
+        Valenciana el {regionCash("10")} y en Castilla-La Mancha el{" "}
+        {regionCash("08")}; en el País Vasco el {regionCash("16")} y en Madrid
+        el {regionCash("13")}. Las empresas compran el {companies(NOTARY_YEAR)}{" "}
+        de las viviendas, frente al {companies(BASE_YEAR)} de {BASE_YEAR}: no
+        son ellas las que crecen. Quién paga sin hipoteca, estos datos no lo
+        dicen: puede ser quien vende otra casa, una herencia, un inversor o un
+        comprador de fuera.
       </>
     ),
     series: {
-      ours: "Sobre el sueldo de un trabajador (INE y MIVAU)",
-      bank: "Sobre la renta del hogar mediano (Banco de España)",
+      cash: "Compras sin hipoteca (notarios)",
+      companies: "Viviendas que compra una empresa (INE)",
     },
-    axis: "% del sueldo o de la renta",
-    figures: { effort: "Cuota sobre el sueldo, en los años elegidos" },
-    note: "Nuestra cuota es la de un préstamo del 80 % del valor tasado, al tipo de interés y plazo medios de las hipotecas sobre viviendas constituidas cada año (INE), con cuotas mensuales iguales, sobre el sueldo bruto medio; la estadística de hipotecas empieza en 2009. La del Banco de España es su «esfuerzo teórico»: las cuotas del primer año de un préstamo estándar del 80 %, sobre la renta disponible del hogar mediano. Son convenciones para comparar años, no la hipoteca de nadie.",
+    axis: "% de las compraventas de vivienda",
+    regionsAxis: `% de las compras sin hipoteca, ${NOTARY_YEAR}`,
+    figures: {
+      cash: `Compras sin hipoteca, ${NOTARY_YEAR}`,
+      companies: `Viviendas que compra una empresa, ${NOTARY_YEAR}`,
+    },
+    note: `Las compras sin hipoteca son las compraventas de vivienda firmadas ante notario en el año menos los préstamos hipotecarios firmados ante notario para comprar una vivienda: dos recuentos de las mismas notarías, no cada compra con su préstamo, y la cifra que dan los propios notarios. ${NOTARY_YEAR} es provisional. Restar las hipotecas del INE a sus compraventas no sirve: en ${PEAK_YEAR} da más hipotecas que compras, porque cuenta también refinanciaciones y préstamos a promotores. Lo que compra una empresa es de la Estadística de Transmisiones de Derechos de la Propiedad del INE: las viviendas compradas cuyo nuevo titular es una persona jurídica.`,
   },
 
   young: {
@@ -344,8 +380,8 @@ const copy: AffordabilityCopy = {
           relation={ONE_YEAR(SURVEY_YEAR)}
           value={entry("year", "wageMedian")}
         />{" "}
-        años de sueldo íntegro. Con el salario medio de 25 a 29 años, la cuota
-        se lleva el{" "}
+        años de sueldo íntegro. Con una hipoteca del 80 % al tipo y plazo medios
+        de ese año, la cuota se lleva el{" "}
         <Read
           format={pct}
           relation={ONE_YEAR(SURVEY_YEAR)}
@@ -378,8 +414,9 @@ const copy: AffordabilityCopy = {
       "El valor tasado no es lo que se paga. El precio de venta del INE sí lo es, pero solo como índice, sin euros.",
       "El sueldo es la media por trabajador, no la mediana ni la renta de un hogar: una pareja que cobra dos sueldos tarda la mitad, y la mitad de los trabajadores cobra menos que la media.",
       "Los 90 m², la hipoteca del 80 % y el 10 % de gastos son convenciones para comparar años y comunidades, no el caso de nadie.",
+      "Las compras sin hipoteca cuentan escrituras, no personas: no dicen quién compra así ni con qué dinero.",
       `${LAST_YEAR} son sus dos primeros trimestres, los publicados. El precio de venta del INE aún no tiene ninguno.`,
-      "Antes de 2000 solo está la serie del Banco de España, para toda España y por hogar: las comunidades empiezan en 2000.",
+      `De ${DEMOCRACY_YEAR} a 1999 no hay años de sueldo: solo el índice de la OCDE, para toda España, y hasta 1986 con precios del área de Madrid. Las comunidades empiezan en ${FIRST_YEAR}.`,
       "Todo va por comunidad: dentro de una comunidad, una capital y un pueblo cuentan historias distintas.",
       "Una media anual alisa los trimestres: el pico de un trimestre no se ve.",
     ],
@@ -433,10 +470,10 @@ const copy: AffordabilityCopy = {
     title: "Ninguna fuente lo dice sola. La respuesta sale al cruzarlas.",
     body: (
       <>
-        Nueve tablas oficiales del INE, del Ministerio de Vivienda, del Banco de
-        España y del IGN, cada una fijada por su sha256, se unen por el código
-        de cada comunidad y por el año en un solo grafo, con el mismo programa
-        de fossil que ejecuta keasy. Las comprobaciones de{" "}
+        Once tablas del INE, del Ministerio de Vivienda, del Banco de España, de
+        la OCDE y del Notariado, cada una fijada por su sha256, se unen por el
+        código de cada comunidad y por el año en un solo grafo, con el mismo
+        programa de fossil que ejecuta keasy. Las comprobaciones de{" "}
         <a
           className={link}
           href="https://github.com/Kanzo-Tech/keasy.github.io/blob/main/data/stories/affordability/checks.sql"

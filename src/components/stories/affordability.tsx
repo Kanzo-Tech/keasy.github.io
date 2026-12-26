@@ -10,13 +10,14 @@ import {
   ChartLineY,
   ChartLink,
   ChartRoot,
+  ChartRuleX,
   ChartRuleY,
   ChartStat,
   ChartText,
   ChartToggleY,
 } from "@kanzo-tech/analytics";
 import type { Pattern } from "@kanzo-tech/graphar";
-import { column, max, sql, sum } from "@kanzo-tech/mosaic";
+import { column, isIn, literal, max, sql, sum } from "@kanzo-tech/mosaic";
 
 import { SourceNote, type Source } from "./source-note";
 import { StoryEngine, StoryStep } from "./story-engine";
@@ -31,9 +32,9 @@ import type { Locale } from "@/i18n/ui";
 // infra/dev/examples/affordability/mapping.fossil; SHAPES is what it read, as the graph carries it.
 
 // The affordability story: how many years of pay does a home cost? Six steps, each read from the
-// graph written out of the MIVAU's and the INE's own tables (`infra/dev/examples/affordability` in
-// keasy, written by data/stories/graph.mjs), then what the data do not say, what we think, and how
-// we know.
+// graph written out of the MIVAU's, the INE's, the OECD's, the Banco de España's and the notaries'
+// own tables (`infra/dev/examples/affordability` in keasy, written by data/stories/graph.mjs), then
+// what the data do not say, what we think, and how we know.
 //
 // As in the housing story, this file is the story's shape and its words are one file per language,
 // `affordability.en.tsx` and `affordability.es.tsx`. Every number is a `Read`, a `ChartStat` or a
@@ -63,10 +64,27 @@ export const SALES_YEAR = 2025;
 export const SURVEY_YEAR = 2024;
 /** The first year of the wage cost survey: where years of pay, and every region, start. */
 export const FIRST_YEAR = 2000;
-/** The first year of the Banco de España's indicators: where Spain's years start. */
+/** The year of the first democratic elections: where Spain's years start, on the OECD's series. */
+export const DEMOCRACY_YEAR = 1977;
+/**
+ * The first year of the Banco de España's indicators, and the year the OECD's prices become
+ * Spain's: until 1986 they are the capital's area's (Banco Hipotecario), so step 1 marks it.
+ */
 export const BANK_YEAR = 1987;
+/** The notaries' last full year: their annual series run 2007 to it. */
+export const NOTARY_YEAR = 2025;
 /** The top of the last bubble, by both measures of years of pay (checks.sql). */
 export const PEAK_YEAR = 2007;
+/**
+ * The turns of the OECD's price over income that step 1 labels: the Transition's top and its
+ * bottom, the first bubble's top, the second's, the crisis's bottom (checks.sql). Its bottom is 2015,
+ * two years after the sales index's (2013), so the two are named apart.
+ */
+const TURNS = [1978, 1982, 1991, PEAK_YEAR, 2015];
+const isTurn = isIn(
+  column("year.year"),
+  TURNS.map((year) => literal(year)),
+);
 
 // The patterns the steps read. Spain's years are one type; a region in a year is another, linked to
 // its region (whose name the charts label by) and to Spain's year.
@@ -76,13 +94,9 @@ export const YEARS: Pattern = [{ as: "year", type: "Year" }];
 export const PAID_YEARS: Pattern = [
   { as: "year", type: "Year", where: "salary IS NOT NULL" },
 ];
-/** Spain's years with a wage cost and a mortgage rate: the INE's mortgage series starts in 2009. */
-export const MORTGAGE_YEARS: Pattern = [
-  {
-    as: "year",
-    type: "Year",
-    where: "salary IS NOT NULL AND mortgageRate IS NOT NULL",
-  },
+/** Spain's years with the notaries' counts: 2007 to their last full year. */
+export const NOTARY_YEARS: Pattern = [
+  { as: "year", type: "Year", where: "sales IS NOT NULL" },
 ];
 /** Spain's years with pay by age and a mortgage rate: 2009 to the wage survey's last. */
 export const YOUNG_YEARS: Pattern = [
@@ -109,11 +123,15 @@ export const REGIONS_LAST: Pattern = [
     where: `year = ${LAST_YEAR} AND salary IS NOT NULL`,
   },
 ];
-/** Each surveyed region in every year it is surveyed: 2000 on. */
-export const REGIONS_PAID: Pattern = [
-  { as: "ry", type: "RegionYear", where: "salary IS NOT NULL" },
-  { edge: "region" },
+/** Each region in the notaries' last full year: Ceuta and Melilla are not in their tables. */
+export const REGIONS_NOTARY: Pattern = [
   { as: "region", type: "Region" },
+  { edge: "region", direction: "in" },
+  {
+    as: "ry",
+    type: "RegionYear",
+    where: `year = ${NOTARY_YEAR} AND sales IS NOT NULL`,
+  },
 ];
 /** Each surveyed region in the two years step 4 compares. */
 export const REGIONS_THEN_NOW: Pattern = [
@@ -168,6 +186,17 @@ export const effort = (as: string, wage = "salary") =>
 export const entry = (as: string, wage = "salary") =>
   sql`0.3 * ${price(as)} / ${sum(field(as, wage))}`;
 
+/**
+ * The share of homes bought without a mortgage, %, over every row kept: the sales the notaries
+ * counted less the loans they counted to buy one. Two counts of the same deeds, not one deed
+ * matched to its loan, so it is a share of a year's market and not of anyone's purchase.
+ */
+export const cashShare = (as: string) =>
+  sql`100.0 * (1 - ${sum(field(as, "mortgagedSales"))} / ${sum(field(as, "sales"))})`;
+/** The same for one row. */
+const cashShareRow = (as: string) =>
+  sql`100.0 * (1 - ${field(as, "mortgagedSales")} / ${field(as, "sales")})`;
+
 /** How much a measure rose from `from` to `to`, %, over the rows of a region or of Spain. */
 export const rise = (
   as: string,
@@ -187,16 +216,18 @@ const ASKS = {
   hero: `MATCH (year:Year WHERE year = ${LAST_YEAR})
 ${HOME_M2} * year.appraisedPerM2 / year.salary`,
   official: `MATCH (year:Year)
-x = year.year, y = ${HOME_M2} * year.appraisedPerM2 / year.salary (from ${FIRST_YEAR}) and year.priceToIncome (the Banco de España's, from ${BANK_YEAR})`,
+x = year.year, y = year.oecdPriceToIncome (the OECD's, 2015 = 100, from ${DEMOCRACY_YEAR})`,
   thermometers: `MATCH (year:Year WHERE salary IS NOT NULL)
 x = year.year, y = 100 * year.salesIndex / salesIndex in ${BASE_YEAR} (and the same for appraisedPerM2 and salary)`,
-  where: `MATCH (ry:RegionYear WHERE year = ${LAST_YEAR})-[:region]->(region:Region)
-x = ${HOME_M2} * ry.appraisedPerM2 / ry.salary, y = region.name`,
+  where: `MATCH (region:Region)<-[:region]-(ry:RegionYear WHERE year = ${LAST_YEAR})
+x = ${HOME_M2} * ry.appraisedPerM2 / ry.salary, y = region.name
+the graph: every Year and RegionYear at x = year, y = yearsOfPay, each joined to its next`,
   rise: `MATCH (ry:RegionYear WHERE year IN (${BASE_YEAR}, ${SALES_YEAR}))-[:region]->(region:Region)
 x = 100 * (salesIndex in ${SALES_YEAR} / salesIndex in ${BASE_YEAR} - 1), y = the same for salary, by region.name`,
-  payment: `MATCH (year:Year)
-loan = 0.8 * ${HOME_M2} * year.appraisedPerM2, i = year.mortgageRate / 1200, n = 12 * year.mortgageTerm
-y = 100 * 12 * loan * i / (1 - (1 + i)^-n) / year.salary, beside year.householdEffort (the Banco de España's)`,
+  buyers: `MATCH (year:Year WHERE sales IS NOT NULL)
+x = year.year, y = 100 * (1 - year.mortgagedSales / year.sales), beside year.companyBuyers
+MATCH (region:Region)<-[:region]-(ry:RegionYear WHERE year = ${NOTARY_YEAR})
+x = 100 * (1 - ry.mortgagedSales / ry.sales), y = region.name`,
   young: `MATCH (year:Year WHERE wage25to29 IS NOT NULL AND mortgageRate IS NOT NULL)
 the payment above over year.wage25to29 and over year.wageMedian; entry = 0.3 * ${HOME_M2} * year.appraisedPerM2 / year.wage25to29`,
 };
@@ -209,6 +240,9 @@ export interface AffordabilitySources {
   wages: Source;
   wagesByAge: Source;
   mortgages: Source;
+  oecd: Source;
+  notaries: Source;
+  buyers: Source;
 }
 
 interface Figures<K extends string> {
@@ -227,7 +261,8 @@ export interface AffordabilityCopy {
     kicker: string;
     title: ReactNode;
     body: ReactNode;
-    series: { ours: string; bank: string };
+    /** What the rule at the year the OECD's prices become Spain's says. */
+    switch: string;
     axis: string;
     note: string;
   };
@@ -245,8 +280,8 @@ export interface AffordabilityCopy {
     title: ReactNode;
     body: ReactNode;
     axis: string;
-    /** The line under the map: its axis, and its two series' keys. */
-    trend: { axis: string; chosen: string; all: string };
+    /** What the graph under the bars draws, said above it. */
+    graph: ReactNode;
     note: string;
   };
   rise: {
@@ -256,12 +291,13 @@ export interface AffordabilityCopy {
     axis: { x: string; y: string };
     note: string;
   };
-  payment: Figures<"effort"> & {
+  buyers: Figures<"cash" | "companies"> & {
     kicker: string;
     title: ReactNode;
     body: ReactNode;
-    series: { ours: string; bank: string };
+    series: { cash: string; companies: string };
     axis: string;
+    regionsAxis: string;
     note: string;
   };
   young: Figures<"effort" | "entry"> & {
@@ -312,8 +348,18 @@ export function AffordabilityStory({
   locale: Locale;
 }) {
   const { pct, whole, one } = formats(locale);
-  const { appraised, sales, salary, bank, wages, wagesByAge, mortgages } =
-    copy.sources;
+  const {
+    appraised,
+    sales,
+    salary,
+    bank,
+    wages,
+    wagesByAge,
+    mortgages,
+    oecd,
+    notaries,
+    buyers,
+  } = copy.sources;
   const euro = (n: number) => `${whole(n)} €`;
   return (
     <StoryEngine locale={locale} story={STORY}>
@@ -360,35 +406,46 @@ export function AffordabilityStory({
               />
             </Figure>
           </div>
-          <Key
-            items={[
-              { label: copy.official.series.ours, color: SALES },
-              { label: copy.official.series.bank, color: QUIET },
-            ]}
-          />
-          <ChartRoot height={320} relation={YEARS}>
-            <ChartLineY
-              filterBy={null}
-              stroke={QUIET}
-              strokeDasharray="5 4"
-              strokeWidth={2}
-              x="year.year"
-              y="year.priceToIncome"
-            />
+          {/* One series, the OECD's, from the first democratic elections to the quarters published:
+              no second line in other units beside it. The rule is where its prices stop being the
+              capital's area's and become Spain's, so a reader does not take that jump for a market;
+              the labelled dots are the turns the text names. Brushing picks years for the figure. */}
+          <ChartRoot height={340} relation={YEARS}>
+            <ChartRuleY at={100} stroke={QUIET} strokeOpacity={0.5} />
+            <ChartRuleX at={BANK_YEAR} stroke={QUIET} strokeDasharray="2 3" />
             <ChartLineY
               stroke={SALES}
               strokeWidth={2.5}
               x="year.year"
-              y={yearsOfPayRow("year")}
+              y="year.oecdPriceToIncome"
+            />
+            <ChartDot
+              fill={SALES}
+              filterBy={null}
+              r={3.5}
+              x="year.year"
+              y={sql`CASE WHEN ${isTurn} THEN ${field("year", "oecdPriceToIncome")} END`}
+            />
+            <ChartText
+              dy={-10}
+              fill="var(--foreground)"
+              filterBy={null}
+              fontSize={11}
+              text={sql`CASE WHEN ${isTurn} THEN CAST(${field("year", "year")} AS VARCHAR) END`}
+              x="year.year"
+              y="year.oecdPriceToIncome"
             />
             <ChartIntervalX />
             <ChartAxisX label={null} tickFormat={String} />
             <ChartAxisY grid label={copy.official.axis} />
           </ChartRoot>
+          <p className="text-muted-foreground text-sm">
+            {copy.official.switch}
+          </p>
           <SourceNote
             ask={ASKS.official}
             note={copy.official.note}
-            sources={[appraised, salary, bank]}
+            sources={[oecd, appraised, salary, bank]}
             story={STORY}
           />
         </Step>
@@ -496,39 +553,15 @@ export function AffordabilityStory({
             <ChartAxisX grid label={copy.where.axis} />
             <ChartAxisY label={null} />
           </ChartRoot>
-          {/* The graph the page reads, on a map: every vertex at its capital's point (the IGN's),
-              so a region's years sit on it and Spain's on Madrid. Time is the timeline under it,
-              by `year`: a window brushed or played keeps those years' vertices, and a lasso around
-              a region narrows the bars and the figures above. */}
-          <StoryGraph time="year" title="name" x="longitude" y="latitude" />
-          {/* How it moved, crossfiltered: the 17 surveyed regions taken together, faint and
-              unfiltered, and in front the same over what the bars, the map or the timeline keep.
-              Each year's point is the kept regions' prices over their wages, summed, so two regions
-              read as one place rather than as a mean of two ratios. */}
-          <Key
-            items={[
-              { label: copy.where.trend.chosen, color: SALES },
-              { label: copy.where.trend.all, color: QUIET },
-            ]}
-          />
-          <ChartRoot height={280} relation={REGIONS_PAID}>
-            <ChartLineY
-              filterBy={null}
-              stroke={QUIET}
-              strokeDasharray="5 4"
-              strokeWidth={2}
-              x="ry.year"
-              y={yearsOfPay("ry")}
-            />
-            <ChartLineY
-              stroke={SALES}
-              strokeWidth={2.5}
-              x="ry.year"
-              y={yearsOfPay("ry")}
-            />
-            <ChartAxisX label={null} tickFormat={String} />
-            <ChartAxisY grid label={copy.where.trend.axis} />
-          </ChartRoot>
+          {/* The graph the page reads, drawn as the story's own chart: every year of Spain and of
+              each region at x = its year and y = its years of pay, each joined to its next, so a
+              region is a line of its years and Spain is another, and a region-year's edge to Spain's
+              year is the gap between them. A region has no year and is not drawn. A bar picked is a
+              clause on the region, so its whole line stays lit; a lasso picks years. */}
+          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
+            {copy.where.graph}
+          </p>
+          <StoryGraph title="name" x="year" y="yearsOfPay" />
           <SourceNote
             ask={ASKS.where}
             note={copy.where.note}
@@ -582,46 +615,81 @@ export function AffordabilityStory({
           />
         </Step>
 
-        <Step kicker={copy.payment.kicker} n={5} title={copy.payment.title}>
-          <Lead>{copy.payment.body}</Lead>
+        <Step kicker={copy.buyers.kicker} n={5} title={copy.buyers.title}>
+          <Lead>{copy.buyers.body}</Lead>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Figure label={copy.payment.figures.effort}>
+            <Figure label={copy.buyers.figures.cash}>
               <ChartStat
                 format={pct}
-                relation={MORTGAGE_YEARS}
-                value={effort("year")}
+                relation={ONE_YEAR(NOTARY_YEAR)}
+                value={cashShare("year")}
+              />
+            </Figure>
+            <Figure label={copy.buyers.figures.companies}>
+              <ChartStat
+                format={pct}
+                relation={ONE_YEAR(NOTARY_YEAR)}
+                value={sum("year.companyBuyers")}
               />
             </Figure>
           </div>
           <Key
             items={[
-              { label: copy.payment.series.ours, color: SALES },
-              { label: copy.payment.series.bank, color: QUIET },
+              { label: copy.buyers.series.cash, color: SALES },
+              { label: copy.buyers.series.companies, color: QUIET },
             ]}
           />
-          <ChartRoot height={300} relation={YEARS}>
+          <ChartRoot height={300} relation={NOTARY_YEARS}>
             <ChartLineY
               filterBy={null}
               stroke={QUIET}
               strokeDasharray="5 4"
               strokeWidth={2}
               x="year.year"
-              y="year.householdEffort"
+              y="year.companyBuyers"
             />
             <ChartLineY
+              filterBy={null}
               stroke={SALES}
               strokeWidth={2.5}
               x="year.year"
-              y={effortRow("year")}
+              y={cashShareRow("year")}
             />
-            <ChartIntervalX />
             <ChartAxisX label={null} tickFormat={String} />
-            <ChartAxisY grid label={copy.payment.axis} />
+            <ChartAxisY domain={[0, 100]} grid label={copy.buyers.axis} />
+          </ChartRoot>
+          {/* Where: each region's share in the notaries' last year, most bought without a loan at
+              the top. It follows no simple line of price (the Balearic Islands, the dearest, sit in
+              the middle), so the text names regions and claims no cause. Picking one narrows the
+              graph in step 3 like the bars there. */}
+          <ChartRoot
+            height={440}
+            margin={{ top: 4, right: 24, bottom: 32, left: 180 }}
+            relation={REGIONS_NOTARY}
+          >
+            <ChartBarX
+              fill={QUIET}
+              filterBy={null}
+              opacity={0.25}
+              sort={{ y: "-x" }}
+              x={cashShareRow("ry")}
+              y="region.name"
+            />
+            <ChartBarX
+              fill={SALES}
+              sort={{ y: "-x" }}
+              x={cashShareRow("ry")}
+              y="region.name"
+            />
+            <ChartToggleY />
+            <ChartHighlight />
+            <ChartAxisX grid label={copy.buyers.regionsAxis} />
+            <ChartAxisY label={null} />
           </ChartRoot>
           <SourceNote
-            ask={ASKS.payment}
-            note={copy.payment.note}
-            sources={[appraised, salary, mortgages, bank]}
+            ask={ASKS.buyers}
+            note={copy.buyers.note}
+            sources={[notaries, buyers]}
             story={STORY}
           />
         </Step>

@@ -4,14 +4,17 @@ import {
   AffordabilityStory,
   BANK_YEAR,
   BASE_YEAR,
+  DEMOCRACY_YEAR,
   FIRST_YEAR,
   LAST_YEAR,
+  NOTARY_YEAR,
   ONE_REGION,
   ONE_YEAR,
   PAID_YEARS,
   PEAK_YEAR,
   SALES_YEAR,
   SURVEY_YEAR,
+  cashShare,
   effort,
   entry,
   rise,
@@ -25,7 +28,7 @@ import { Read } from "./story-read";
 // Every figure in a sentence is a `Read` over the graph; what a sentence says in words ("more than
 // three times", "all 17", "seven points") is a check in data/stories/affordability/checks.sql.
 
-const { pct, one } = formats("en");
+const { pct, one, whole } = formats("en");
 const link = "underline underline-offset-2 hover:text-foreground";
 const strong = "text-foreground font-medium";
 const plus = (n: number) => `+${pct(n)}`;
@@ -42,11 +45,28 @@ const bankYears = (year: number) => (
     value={sum("year.priceToIncome")}
   />
 );
-const bankEffort = (year: number) => (
+const oecd = (year: number) => (
+  <Read
+    format={whole}
+    relation={ONE_YEAR(year)}
+    value={sum("year.oecdPriceToIncome")}
+  />
+);
+const cash = (year: number) => (
+  <Read format={pct} relation={ONE_YEAR(year)} value={cashShare("year")} />
+);
+const regionCash = (code: string) => (
+  <Read
+    format={pct}
+    relation={ONE_REGION(code, [NOTARY_YEAR])}
+    value={cashShare("ry")}
+  />
+);
+const companies = (year: number) => (
   <Read
     format={pct}
     relation={ONE_YEAR(year)}
-    value={sum("year.householdEffort")}
+    value={sum("year.companyBuyers")}
   />
 );
 const region = (code: string, year = LAST_YEAR) => (
@@ -70,17 +90,6 @@ const spainRise = (property: string, from: number, to: number) => (
     value={rise("year", property, from, to)}
   />
 );
-const effortIn = (year: number, wage?: string) => (
-  <Read format={pct} relation={ONE_YEAR(year)} value={effort("year", wage)} />
-);
-const rateIn = (year: number) => (
-  <Read
-    format={pct}
-    relation={ONE_YEAR(year)}
-    value={sum("year.mortgageRate")}
-  />
-);
-
 const copy: AffordabilityCopy = {
   sources: {
     appraised: {
@@ -125,6 +134,24 @@ const copy: AffordabilityCopy = {
       reference: "monthly, from 2009, mortgages on homes",
       retrieved: "24 Dec 2026",
     },
+    oecd: {
+      label: "OECD, Analytical house price indicators",
+      href: "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_AN_HOUSE_PRICES%40DF_HOUSE_PRICES&df[ag]=OECD.ECO.MPD",
+      reference: `quarterly, Spain, ${DEMOCRACY_YEAR}–${LAST_YEAR} Q2, 2015 = 100`,
+      retrieved: "26 Dec 2026",
+    },
+    notaries: {
+      label: "Notariado's Statistical Information Centre, annex of tables",
+      href: "https://www.notariado.org/liferay/c/document_library/get_file?uuid=0c5f46fe-5c57-4a02-8a18-6ed5b70ac0c3&groupId=2289837",
+      reference: `annual, 2007–${NOTARY_YEAR} (${NOTARY_YEAR} provisional), home sales and loans to buy one`,
+      retrieved: "26 Dec 2026",
+    },
+    buyers: {
+      label: "INE, Property Transfer Statistics, table 50272",
+      href: "https://www.ine.es/jaxiT3/Tabla.htm?t=50272",
+      reference: `annual, 2007–${NOTARY_YEAR}, home sales by seller and holder`,
+      retrieved: "26 Dec 2026",
+    },
   },
 
   hero: {
@@ -145,9 +172,9 @@ const copy: AffordabilityCopy = {
         without paying rent, without spending anything. In {FIRST_YEAR} it was{" "}
         {years(FIRST_YEAR)}; at the top of the bubble, in {PEAK_YEAR},{" "}
         {years(PEAK_YEAR)}. Today it is the highest since 2010. This page
-        crosses that price with what sales actually fetch, with forty years of
-        the Banco de España&apos;s data, with each region, with the mortgage
-        rate and with what someone aged 27 earns.
+        crosses that price with income since {DEMOCRACY_YEAR}, with what sales
+        actually fetch, with each region, with how many buy without a mortgage
+        and with what someone aged 27 earns.
       </>
     ),
     figures: {
@@ -158,33 +185,29 @@ const copy: AffordabilityCopy = {
   },
 
   official: {
-    kicker: "Forty years",
-    title: (
-      <>
-        In {BANK_YEAR}, {bankYears(BANK_YEAR)} years of income. Today,{" "}
-        {bankYears(LAST_YEAR)}.
-      </>
-    ),
+    kicker: `Since ${DEMOCRACY_YEAR}`,
+    title: "Against income, a home costs more than twice what it did in 1982.",
     body: (
       <>
-        Since {BANK_YEAR} the Banco de España has worked out how many years of
-        the median household&apos;s income a home costs: {bankYears(BANK_YEAR)}{" "}
-        in {BANK_YEAR}, {bankYears(1991)} in 1991, {bankYears(PEAK_YEAR)} in{" "}
-        {PEAK_YEAR} and {bankYears(LAST_YEAR)} in {NOW}. Our count, with one
-        worker&apos;s pay instead of a household&apos;s income, starts in{" "}
-        {FIRST_YEAR} and draws the same: {years(FIRST_YEAR)} years,{" "}
-        {years(PEAK_YEAR)} in the bubble, {years(2015)} in 2015 and{" "}
-        {years(LAST_YEAR)} now. Two bubbles and a third climb. Drag across the
-        chart to pick years.
+        The OECD has set house prices against disposable income per head since
+        the 1970s, in an index worth 100 in 2015. In the Transition, in 1978, it
+        reached {oecd(1978)}; with the crisis of the eighties it fell to{" "}
+        {oecd(1982)} in 1982. The first bubble took it to {oecd(1991)} in 1991,
+        the second to {oecd(PEAK_YEAR)} in {PEAK_YEAR}, the crisis brought it
+        down to {oecd(2015)} in 2015, and in {NOW} it stands at{" "}
+        {oecd(LAST_YEAR)}, the highest since 2010. In years of pay, our count
+        from {FIRST_YEAR}: {years(FIRST_YEAR)} years, {years(PEAK_YEAR)} in the
+        bubble, {years(2015)} in 2015 and {years(LAST_YEAR)} now. The Banco de
+        España, in years of the median household&apos;s income:{" "}
+        {bankYears(BANK_YEAR)} in {BANK_YEAR}, {bankYears(PEAK_YEAR)} in{" "}
+        {PEAK_YEAR} and {bankYears(LAST_YEAR)} today. Drag across the chart to
+        pick years.
       </>
     ),
-    series: {
-      ours: "Years of a worker's pay (INE and MIVAU)",
-      bank: "Years of the median household's income (Banco de España)",
-    },
-    axis: "years",
+    switch: `The dotted line marks ${BANK_YEAR}: until 1986 the OECD uses prices in the Madrid area (Banco Hipotecario), and from ${BANK_YEAR} Spain's. Part of that year's jump is the change of source, not the market.`,
+    axis: "house price / income per head, 2015 = 100",
     figures: { years: "Years of pay, in the years picked" },
-    note: `Our line is each year's mean appraised value (the mean of its quarters) times 90 m², over that year's mean gross pay. The Banco de España's is its own indicator: a free-market home of 93.75 m² over the median household's estimated gross income. They measure different things (another floor area, a household's income rather than a worker's pay), so one line's height is not compared with the other's; their stretches are, and the two mark the same stretches: up to 2007, down to 2013, and up again since 2021. Before ${BANK_YEAR} there is no comparable official series.`,
+    note: `It is the OECD's price-to-income index: the index of nominal house prices over nominal disposable income per head, seasonally adjusted, 2015 = 100; each year is the mean of its quarters. It does not say how many years a home costs, but how much more or less than in 2015. Years of pay are the appraised value of 90 m² over mean gross pay, and the Banco de España's a home of 93.75 m² over the median household's income: three different measures that mark the same stretches. There are no regional prices before 1995 and no pay before ${FIRST_YEAR}, so the regions start in ${FIRST_YEAR}; nothing is filled in or spliced.`,
   },
 
   thermometers: {
@@ -267,9 +290,8 @@ const copy: AffordabilityCopy = {
         and in the Basque Country {region("16")}. In Castilla-La Mancha,{" "}
         {region("08")}. The Balearic Islands are the only region already past
         their {PEAK_YEAR} peak, when a home cost {region("04", PEAK_YEAR)}. Pick
-        a region in the bars or draw around it on the map, and the line below
-        counts its years from 2000 to now; the map&apos;s timeline narrows the
-        years.
+        a region in the bars and the graph below lights its years, from{" "}
+        {FIRST_YEAR} to now.
       </>
     ),
     axis: `years of mean gross pay, ${NOW_SHORT}`,
@@ -277,12 +299,16 @@ const copy: AffordabilityCopy = {
       years: "Years of pay in what is picked",
       price: "A 90 m² home, mean of what is picked",
     },
-    trend: {
-      axis: "years of mean gross pay, 2000–2026",
-      chosen: "What is picked",
-      all: "All 17 regions together",
-    },
-    note: "Price and pay are each region's own: a provincial price is never set against a regional wage. Ceuta and Melilla have prices but are not in the labour cost survey, so they are left out of the bars. The map is the graph the page reads: each region at its capital's point (IGN), with its years on it, and Spain's on Madrid. The timeline counts every vertex by year; pick or play years, and the map keeps theirs.",
+    graph: (
+      <>
+        The graph the page reads, drawn as a chart: each point is a region in a
+        year, as high as the years of pay a home cost that year, and each year
+        is joined to the next, so each region is a line from {FIRST_YEAR} to{" "}
+        {NOW}. Spain is the line in another colour, and each vertical stroke
+        joins a region to Spain in the same year: how far it is from the mean.
+      </>
+    ),
+    note: "Price and pay are each region's own: a provincial price is never set against a regional wage. Ceuta and Melilla have prices but are not in the labour cost survey, so they are left out of the bars and the graph. In the graph, across is the year and up the years of pay; the regions, with no year of their own, are not drawn.",
   },
 
   rise: {
@@ -307,28 +333,36 @@ const copy: AffordabilityCopy = {
     note: `Both rises are each region's own: its housing price index and its wage cost per worker, from ${BASE_YEAR} to ${SALES_YEAR}, the index's last full year.`,
   },
 
-  payment: {
-    kicker: "The payment",
-    title: "Since 2021, the payment has risen seven points.",
+  buyers: {
+    kicker: "Who can buy",
+    title: "Almost half of homes are bought without a mortgage.",
     body: (
       <>
-        Hardly anyone pays cash. On an 80 % mortgage at each year&apos;s mean
-        rate and term, that home&apos;s payments took {effortIn(2009)} of pay in
-        2009, {effortIn(2021)} in 2021 and {effortIn(LAST_YEAR)} in {NOW}: the
-        years of pay rose, from {years(2021)} to {years(LAST_YEAR)}, and so did
-        the mean rate, from {rateIn(2021)} to {rateIn(LAST_YEAR)}. The Banco de
-        España keeps the same count for the median household since {BANK_YEAR}:
-        in 1990, payments took {bankEffort(1990)} of its income; in 2021,{" "}
-        {bankEffort(2021)}; today, {bankEffort(LAST_YEAR)}.
+        According to the notaries, in {NOTARY_YEAR} {cash(NOTARY_YEAR)} of homes
+        were bought without a mortgage loan. It is not a peak: in {PEAK_YEAR},
+        with easy credit, it was {cash(PEAK_YEAR)}; in {BASE_YEAR}, with none,{" "}
+        {cash(BASE_YEAR)}. It has fallen since, with a rise in 2023 (
+        {cash(2023)}). Today more buy without a mortgage than in the bubble, and
+        fewer than in the crisis. By region, {regionCash("10")} in the Valencian
+        Community and {regionCash("08")} in Castilla-La Mancha;{" "}
+        {regionCash("16")} in the Basque Country and {regionCash("13")} in
+        Madrid. Companies buy {companies(NOTARY_YEAR)} of homes, against{" "}
+        {companies(BASE_YEAR)} in {BASE_YEAR}: they are not what is growing. Who
+        pays without a mortgage, these data do not say: someone selling another
+        home, an inheritance, an investor or a buyer from abroad.
       </>
     ),
     series: {
-      ours: "Over a worker's pay (INE and MIVAU)",
-      bank: "Over the median household's income (Banco de España)",
+      cash: "Bought without a mortgage (notaries)",
+      companies: "Homes a company buys (INE)",
     },
-    axis: "% of pay or of income",
-    figures: { effort: "Payments over pay, in the years picked" },
-    note: "Our payment is that of a loan of 80 % of the appraised value, at the mean rate and term of the mortgages on homes constituted each year (INE), in equal monthly instalments, over mean gross pay; the mortgage statistics start in 2009. The Banco de España's is its \"theoretical effort\": the first year's payments on a standard 80 % loan, over the median household's disposable income. Both are conventions to compare years, not anyone's mortgage.",
+    axis: "% of home sales",
+    regionsAxis: `% bought without a mortgage, ${NOTARY_YEAR}`,
+    figures: {
+      cash: `Bought without a mortgage, ${NOTARY_YEAR}`,
+      companies: `Homes a company buys, ${NOTARY_YEAR}`,
+    },
+    note: `Purchases without a mortgage are the home sales signed before a notary in the year less the mortgage loans signed before a notary to buy a home: two counts from the same notaries, not each sale matched to its loan, and the figure the notaries themselves give. ${NOTARY_YEAR} is provisional. Subtracting the INE's mortgages from its sales does not work: in ${PEAK_YEAR} it gives more mortgages than sales, since it also counts refinancing and developers' loans. What a company buys is from the INE's Property Transfer Statistics: the homes bought whose new holder is a legal person.`,
   },
 
   young: {
@@ -344,8 +378,8 @@ const copy: AffordabilityCopy = {
           relation={ONE_YEAR(SURVEY_YEAR)}
           value={entry("year", "wageMedian")}
         />{" "}
-        years of pay, all of it. On the mean wage of 25- to 29-year-olds, the
-        payments take{" "}
+        years of pay, all of it. With an 80 % mortgage at that year&apos;s mean
+        rate and term, on the mean wage of 25- to 29-year-olds the payments take{" "}
         <Read
           format={pct}
           relation={ONE_YEAR(SURVEY_YEAR)}
@@ -378,8 +412,9 @@ const copy: AffordabilityCopy = {
       "An appraised value is not what is paid. The INE's sale price is, but only as an index, without euros.",
       "Pay is the mean per worker, not the median nor a household's income: a couple on two wages takes half as long, and half of workers earn less than the mean.",
       "The 90 m², the 80 % mortgage and the 10 % in fees are conventions to compare years and regions, not anyone's case.",
+      "Purchases without a mortgage count deeds, not people: they do not say who buys that way or with what money.",
       `${LAST_YEAR} is its first two quarters, the ones published. The INE's sale price has none yet.`,
-      "Before 2000 there is only the Banco de España's series, for Spain and per household: the regions start in 2000.",
+      `From ${DEMOCRACY_YEAR} to 1999 there are no years of pay: only the OECD's index, for Spain, and until 1986 with prices in the Madrid area. The regions start in ${FIRST_YEAR}.`,
       "Everything is by region: within one, a capital and a village tell different stories.",
       "A yearly mean smooths the quarters: one quarter's peak does not show.",
     ],
@@ -430,10 +465,10 @@ const copy: AffordabilityCopy = {
     title: "No source says it alone. The answer comes from crossing them.",
     body: (
       <>
-        Nine official tables from the INE, the Ministry of Housing, the Banco de
-        España and the IGN, each pinned by its sha256, are joined by each
-        region&apos;s code and by year into one graph, with the same fossil
-        program keasy runs. The checks in{" "}
+        Eleven tables from the INE, the Ministry of Housing, the Banco de
+        España, the OECD and the Notariado, each pinned by its sha256, are
+        joined by each region&apos;s code and by year into one graph, with the
+        same fossil program keasy runs. The checks in{" "}
         <a
           className={link}
           href="https://github.com/Kanzo-Tech/keasy.github.io/blob/main/data/stories/affordability/checks.sql"
