@@ -1,0 +1,108 @@
+type: Year
+chunk_size: 1048576
+prefix: vertex/Year/
+property_groups:
+  - prefix: properties/
+    file_type: parquet
+    properties:
+      - name: subject
+        data_type: string
+        is_primary: true
+        is_nullable: false
+      - name: appraisedPerM2
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: companyBuyers
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: householdEffort
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: mortgageRate
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: mortgageTerm
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: mortgagedSales
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: oecdPriceToIncome
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: oecdPriceToRent
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: oecdRealPrice
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: priceToIncome
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: quarters
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: salary
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: sales
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: salesIndex
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wage25to29
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageMean
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageMedian
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP10
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP25
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP75
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP90
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: year
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: yearsOfPay
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: name
+        data_type: string
+        is_primary: false
+        is_nullable: true
+version: gar/v1

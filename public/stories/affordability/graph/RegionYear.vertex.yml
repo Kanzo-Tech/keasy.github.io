@@ -1,0 +1,72 @@
+type: RegionYear
+chunk_size: 1048576
+prefix: vertex/RegionYear/
+property_groups:
+  - prefix: properties/
+    file_type: parquet
+    properties:
+      - name: subject
+        data_type: string
+        is_primary: true
+        is_nullable: false
+      - name: appraisedPerM2
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: mortgagedSales
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: quarters
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: salary
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: sales
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: salesIndex
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageMean
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageMedian
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP10
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP25
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP75
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: wageP90
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: year
+        data_type: int64
+        is_primary: false
+        is_nullable: true
+      - name: yearsOfPay
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: name
+        data_type: string
+        is_primary: false
+        is_nullable: true
+version: gar/v1
