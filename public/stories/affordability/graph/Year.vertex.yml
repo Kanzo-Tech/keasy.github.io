@@ -13,6 +13,10 @@ property_groups:
         data_type: double
         is_primary: false
         is_nullable: true
+      - name: companyBuyers
+        data_type: double
+        is_primary: false
+        is_nullable: true
       - name: householdEffort
         data_type: double
         is_primary: false
@@ -25,6 +29,22 @@ property_groups:
         data_type: double
         is_primary: false
         is_nullable: true
+      - name: mortgagedSales
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: oecdPriceToIncome
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: oecdPriceToRent
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: oecdRealPrice
+        data_type: double
+        is_primary: false
+        is_nullable: true
       - name: priceToIncome
         data_type: double
         is_primary: false
@@ -34,6 +54,10 @@ property_groups:
         is_primary: false
         is_nullable: true
       - name: salary
+        data_type: double
+        is_primary: false
+        is_nullable: true
+      - name: sales
         data_type: double
         is_primary: false
         is_nullable: true
@@ -73,11 +97,7 @@ property_groups:
         data_type: int64
         is_primary: false
         is_nullable: true
-      - name: latitude
-        data_type: double
-        is_primary: false
-        is_nullable: true
-      - name: longitude
+      - name: yearsOfPay
         data_type: double
         is_primary: false
         is_nullable: true

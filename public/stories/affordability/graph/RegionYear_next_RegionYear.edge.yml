@@ -1,0 +1,14 @@
+src_type: RegionYear
+edge_type: next
+dst_type: RegionYear
+chunk_size: 1048576
+src_chunk_size: 1048576
+dst_chunk_size: 1048576
+prefix: edge/RegionYear_next_RegionYear/
+directed: true
+adj_lists:
+  - ordered: true
+    aligned_by: src
+    prefix: ordered_by_source/
+    file_type: parquet
+version: gar/v1

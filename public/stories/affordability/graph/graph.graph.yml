@@ -5,7 +5,9 @@ vertices:
   - Year.vertex.yml
 edges:
   - RegionYear_inYear_Year.edge.yml
+  - RegionYear_next_RegionYear.edge.yml
   - RegionYear_region_Region.edge.yml
+  - Year_next_Year.edge.yml
 version: gar/v1
 extra_info:
   - key: mapping

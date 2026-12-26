@@ -8,14 +8,15 @@
 -- The measures are the page's (affordability.tsx), written again in SQL: a home is 90 m² at the
 -- appraised value; years of pay is its price over the wage cost per worker (`salary`); the payment
 -- is an 80 % loan at the year's mean rate and term, in equal monthly instalments; the entry is the
--- other 20 % and about 10 % in taxes and costs. Each figure the page quotes is a `Read` of the same
+-- other 20 % and about 10 % in taxes and costs; the share bought without a mortgage is the
+-- notaries' sales less their loans to buy a home, over their sales. Each figure the page quotes is a `Read` of the same
 -- graph; what is checked here is what a sentence says in words.
 .mode line
 CREATE VIEW years AS FROM read_parquet('../../../public/stories/affordability/graph/vertex/Year/*/chunk0');
 CREATE VIEW regions AS FROM read_parquet('../../../public/stories/affordability/graph/vertex/Region/*/chunk0');
 CREATE VIEW edges AS FROM read_parquet('../../../public/stories/affordability/graph/edge/RegionYear_region_Region/ordered_by_source/adj_list/*/chunk*');
 CREATE VIEW region_years AS
-  SELECT ry.*, r.name AS region_name, r.code, r.latitude AS region_latitude
+  SELECT ry.*, r.name AS region_name, r.code
   FROM read_parquet('../../../public/stories/affordability/graph/vertex/RegionYear/*/chunk0') ry
   JOIN edges e ON e._graphArSrcIndex = ry._graphArVertexIndex
   JOIN regions r ON r._graphArVertexIndex = e._graphArDstIndex;
@@ -26,23 +27,30 @@ CREATE VIEW spain AS
          100 * payment(90 * appraisedPerM2, mortgageRate, mortgageTerm) / salary AS effort,
          100 * payment(90 * appraisedPerM2, mortgageRate, mortgageTerm) / wage25to29 AS effort_young,
          100 * payment(90 * appraisedPerM2, mortgageRate, mortgageTerm) / wageMedian AS effort_median,
-         0.3 * 90 * appraisedPerM2 / wage25to29 AS entry_young
+         0.3 * 90 * appraisedPerM2 / wage25to29 AS entry_young,
+         100 * (1 - mortgagedSales / sales) AS cash
   FROM years;
 CREATE VIEW by_region AS
   SELECT region_name, code,
          100 * (max(salesIndex) FILTER (year = 2025) / max(salesIndex) FILTER (year = 2013) - 1) AS sales,
          100 * (max(salary) FILTER (year = 2025) / max(salary) FILTER (year = 2013) - 1) AS wage,
          max(90 * appraisedPerM2 / salary) FILTER (year = 2026) AS pay_now,
-         max(90 * appraisedPerM2 / salary) FILTER (year = 2007) AS pay_peak
+         max(90 * appraisedPerM2 / salary) FILTER (year = 2007) AS pay_peak,
+         max(100 * (1 - mortgagedSales / sales)) FILTER (year = 2025) AS cash
   FROM region_years GROUP BY ALL HAVING wage IS NOT NULL;
 
--- The shape of the graph: 19 regions (17 communities, Ceuta, Melilla), Spain's years 1987 to 2026,
--- each region in each year 2000 to 2026, linked to its own region and drawn at its point.
+-- The shape of the graph: 19 regions (17 communities, Ceuta, Melilla), Spain's years 1977 to 2026,
+-- each region in each year 2000 to 2026, linked to its own region, each year to the next (49 of
+-- Spain's, 26 for each region), and each with its years of pay where it has a wage: the graph
+-- places a year by it.
 SELECT CASE WHEN (SELECT count(*) FROM regions) = 19
-             AND (SELECT min(year) || '-' || max(year) || '/' || count(*) FROM years) = '1987-2026/40'
+             AND (SELECT min(year) || '-' || max(year) || '/' || count(*) FROM years) = '1977-2026/50'
              AND count(*) = 19 * 27 AND min(year) = 2000
-             AND count(*) FILTER (WHERE name <> region_name || ' ' || year OR latitude <> region_latitude) = 0
-  THEN 'graph: 19 regions, Spain 1987-2026, 513 region-years at their regions'
+             AND count(*) FILTER (WHERE name <> region_name || ' ' || year) = 0
+             AND count(*) FILTER (WHERE (salary IS NULL) <> (yearsOfPay IS NULL)) = 0
+             AND (SELECT count(*) FROM read_parquet('../../../public/stories/affordability/graph/edge/Year_next_Year/ordered_by_source/adj_list/*/chunk*')) = 49
+             AND (SELECT count(*) FROM read_parquet('../../../public/stories/affordability/graph/edge/RegionYear_next_RegionYear/ordered_by_source/adj_list/*/chunk*')) = 19 * 26
+  THEN 'graph: 19 regions, Spain 1977-2026, 513 region-years, each year joined to the next'
   ELSE error('the graph is not the shape the page reads') END AS check_shape
 FROM region_years;
 
@@ -54,7 +62,11 @@ SELECT CASE WHEN max(year) = 2026 AND max(quarters) FILTER (year = 2026) = 2
              AND max(year) FILTER (WHERE wageMedian IS NOT NULL) = 2024
              AND max(year) FILTER (WHERE wage25to29 IS NOT NULL) = 2024
              AND min(year) FILTER (WHERE salary IS NOT NULL) = 2000
-  THEN 'years: 2026 is January to June; sales to 2025; the survey to 2024; pay from 2000'
+             AND min(year) FILTER (WHERE priceToIncome IS NOT NULL) = 1987
+             AND count(*) FILTER (WHERE oecdPriceToIncome IS NULL) = 0
+             AND max(year) FILTER (WHERE sales IS NOT NULL) = 2025 AND min(year) FILTER (WHERE sales IS NOT NULL) = 2007
+             AND max(year) FILTER (WHERE companyBuyers IS NOT NULL) = 2025
+  THEN 'years: 2026 is January to June; sales to 2025; the survey to 2024; pay from 2000; the OECD throughout; the notaries 2007-2025'
   ELSE error('a series has gained or lost a year: the page''s years no longer hold') END AS check_years
 FROM years;
 
@@ -67,21 +79,23 @@ SELECT CASE WHEN max(pay_years) FILTER (year BETWEEN 2011 AND 2025) < max(pay_ye
   ELSE error('the hero''s "highest since 2010" no longer holds') END AS check_hero
 FROM spain;
 
--- Step 1: "two bubbles and a third climb": 1991 tops the first in the bank's series, 2007 the
--- second in both, our low after it is 2014 or 2015 (the page quotes 2015), and "the two mark the
--- same stretches: up to 2007, down to 2013, and up again since 2021".
-SELECT CASE WHEN (SELECT year FROM spain WHERE year < 2000 ORDER BY priceToIncome DESC LIMIT 1) = 1991
+-- Step 1: on the OECD's price over income, the turns the chart labels and the text names: 1978 tops
+-- the Transition, 1982 is its bottom, 1991 tops the first bubble, 2007 is the highest of all, 2015
+-- the bottom after it; "more than twice 1982" today, and "the highest since 2010". The bank's own
+-- series tops in 1991 and 2007 too ("three measures that mark the same stretches").
+SELECT CASE WHEN (SELECT year FROM spain WHERE year < 1987 ORDER BY oecdPriceToIncome DESC LIMIT 1) = 1978
+             AND (SELECT year FROM spain WHERE year < 1987 ORDER BY oecdPriceToIncome LIMIT 1) = 1982
+             AND (SELECT year FROM spain WHERE year BETWEEN 1983 AND 2000 ORDER BY oecdPriceToIncome DESC LIMIT 1) = 1991
+             AND (SELECT year FROM spain ORDER BY oecdPriceToIncome DESC LIMIT 1) = 2007
+             AND (SELECT year FROM spain WHERE year > 2007 ORDER BY oecdPriceToIncome LIMIT 1) = 2015
+             AND max(oecdPriceToIncome) FILTER (year = 2026) > 2 * max(oecdPriceToIncome) FILTER (year = 1982)
+             AND max(oecdPriceToIncome) FILTER (year BETWEEN 2011 AND 2025) < max(oecdPriceToIncome) FILTER (year = 2026)
+             AND max(oecdPriceToIncome) FILTER (year = 2010) > max(oecdPriceToIncome) FILTER (year = 2026)
+             AND (SELECT year FROM spain WHERE year < 2000 ORDER BY priceToIncome DESC LIMIT 1) = 1991
              AND (SELECT year FROM spain ORDER BY priceToIncome DESC LIMIT 1) = 2007
              AND (SELECT year FROM spain WHERE pay_years IS NOT NULL ORDER BY pay_years DESC LIMIT 1) = 2007
-             AND (SELECT year FROM spain WHERE year > 2007 ORDER BY pay_years LIMIT 1) IN (2014, 2015)
-             AND max(pay_years) FILTER (year = 2007) > max(pay_years) FILTER (year = 2000)
-             AND max(priceToIncome) FILTER (year = 2007) > max(priceToIncome) FILTER (year = 2000)
-             AND max(pay_years) FILTER (year = 2013) < max(pay_years) FILTER (year = 2007)
-             AND max(priceToIncome) FILTER (year = 2013) < max(priceToIncome) FILTER (year = 2007)
-             AND max(pay_years) FILTER (year = 2026) > max(pay_years) FILTER (year = 2021)
-             AND max(priceToIncome) FILTER (year = 2026) > max(priceToIncome) FILTER (year = 2021)
-  THEN 'step 1 reads as the page says: peaks in 1991 and 2007, the same stretches in both'
-  ELSE error('step 1''s bubbles no longer hold') END AS check_step1
+  THEN 'step 1 reads as the page says: 1978, 1982, 1991, 2007, 2015; today ' || round(max(oecdPriceToIncome) FILTER (year = 2026) / max(oecdPriceToIncome) FILTER (year = 1982), 2) || ' times 1982'
+  ELSE error('step 1''s turns no longer hold') END AS check_step1
 FROM spain;
 
 -- Step 2: from 2013 (the sales index's lowest year) to 2025, sales rose "more than three times" as
@@ -114,16 +128,30 @@ SELECT CASE WHEN count(*) = 17 AND count(*) FILTER (WHERE sales > wage) = 17
   ELSE error('step 4''s "all 17" no longer holds') END AS check_step4
 FROM by_region;
 
--- Step 5: "since 2021, the payment has risen seven points"; the years of pay and the mean rate both
--- rose; among the bank's years its effort is highest in 1990.
-SELECT CASE WHEN round(max(effort) FILTER (year = 2026) - max(effort) FILTER (year = 2021)) = 7
-             AND max(pay_years) FILTER (year = 2026) > max(pay_years) FILTER (year = 2021)
-             AND max(mortgageRate) FILTER (year = 2026) > max(mortgageRate) FILTER (year = 2021)
-             AND (SELECT year FROM years ORDER BY householdEffort DESC LIMIT 1) = 1990
-             AND min(year) FILTER (WHERE mortgageRate IS NOT NULL) = 2009
-  THEN 'step 5 reads as the page says: seven points since 2021'
-  ELSE error('step 5''s seven points no longer hold') END AS check_step5
+-- Step 5: "almost half" bought without a mortgage in 2025; "more than in the bubble and fewer than
+-- in the crisis" (2007 below, 2013 above, 2013 the highest); "it has fallen since, with a rise in
+-- 2023"; companies buy less than in 2013, their highest.
+SELECT CASE WHEN max(cash) FILTER (year = 2025) BETWEEN 45 AND 50
+             AND max(cash) FILTER (year = 2007) < max(cash) FILTER (year = 2025)
+             AND max(cash) FILTER (year = 2025) < max(cash) FILTER (year = 2013)
+             AND (SELECT year FROM spain WHERE cash IS NOT NULL ORDER BY cash DESC LIMIT 1) = 2013
+             AND regr_slope(cash, year) FILTER (year >= 2013) < 0
+             AND max(cash) FILTER (year = 2023) > max(cash) FILTER (year = 2022)
+             AND max(cash) FILTER (year = 2023) > max(cash) FILTER (year = 2024)
+             AND max(companyBuyers) FILTER (year = 2025) < max(companyBuyers) FILTER (year = 2013)
+             AND (SELECT year FROM spain ORDER BY companyBuyers DESC NULLS LAST LIMIT 1) = 2013
+  THEN 'step 5 reads as the page says: ' || round(max(cash) FILTER (year = 2025), 1) || ' % without a mortgage in 2025'
+  ELSE error('step 5''s shares no longer hold') END AS check_step5
 FROM spain;
+
+-- Step 5's regions: the Valencian Community buys most without a mortgage and Madrid least, with
+-- Castilla-La Mancha among the three highest and the Basque Country second lowest.
+SELECT CASE WHEN arg_max(code, cash) = '10' AND arg_min(code, cash) = '13'
+             AND list(code ORDER BY cash DESC)[1:3] @> ['08']
+             AND list(code ORDER BY cash)[2] = '16'
+  THEN 'step 5''s regions read as the page says: the Valencian Community to Madrid'
+  ELSE error('step 5''s regions no longer hold') END AS check_step5_regions
+FROM by_region;
 
 -- Step 6, in 2024: at 25 to 29 the payment takes more than on the median, and the entry is "more
 -- than two years" of that pay; no wage of that age is negative or missing in a year the page draws.
