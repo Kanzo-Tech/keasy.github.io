@@ -31,8 +31,8 @@ interface Sector {
   ink: string;
 }
 
-// One data story per sector: a card links to its story once it exists, and until then is the
-// question the story will answer.
+// A card per question: a card links to its story once it exists, and until then is the question
+// the story will answer. A sector with a second story has a second card, beside its first.
 const sectors: Sector[] = [
   {
     icon: House,
@@ -41,6 +41,15 @@ const sectors: Sector[] = [
       "If millions of homes stand empty, why is it so hard to find one?",
     story: "/stories/housing/",
     art: "bars",
+    tint: "bg-chart-8/12",
+    ink: "fill-chart-8",
+  },
+  {
+    icon: House,
+    title: "Housing",
+    question: "How many years of pay does a home cost?",
+    story: "/stories/affordability/",
+    art: "lines",
     tint: "bg-chart-8/12",
     ink: "fill-chart-8",
   },
@@ -156,6 +165,10 @@ const SECTORS_ES: Pick<Sector, "title" | "question">[] = [
       "Si hay millones de casas vacías, ¿por qué cuesta tanto encontrar una?",
   },
   {
+    title: "Vivienda",
+    question: "¿Cuántos años de sueldo cuesta una casa?",
+  },
+  {
     title: "Sanidad",
     question: "¿Esperan más los pacientes rurales por la misma operación?",
   },
@@ -264,7 +277,7 @@ export const UseCases = ({ lang = DEFAULT_LOCALE }: { lang?: Locale }) => {
           className="mt-10 mr-[calc(50%-50vw)] flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto pr-[calc(50vw-50%)] pb-2 [scrollbar-width:none] lg:mt-12"
         >
           {shown.map((sector, i) => (
-            <li key={sector.title} className="shrink-0 snap-start">
+            <li key={sector.question} className="shrink-0 snap-start">
               <SectorCard
                 copy={copy}
                 lang={lang}

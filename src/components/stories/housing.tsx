@@ -15,12 +15,11 @@ import {
 } from "@kanzo-tech/analytics";
 import type { Pattern } from "@kanzo-tech/graphar";
 import { column, count, sql, sum } from "@kanzo-tech/mosaic";
-import { StatLabel, StatRoot } from "@kanzo-tech/ui";
 
 import { SourceNote, type Source } from "./source-note";
 import { StoryEngine, StoryStep } from "./story-engine";
-import { HousingGraph } from "./story-graph";
-import { Read } from "./story-read";
+import { StoryGraph } from "./story-graph";
+import { Figure, Lead, Program, Step, asset, formats } from "./story-parts";
 import SHAPES from "../../../public/stories/housing/graph/shapes.shex?raw";
 
 import MAPPING from "@/content/stories/housing/mapping.fossil?raw";
@@ -113,22 +112,6 @@ x = town.householdIncome in bands of 5,000, y = 100 * SUM(town.vacant) / SUM(tow
 x = town.rentIndex, y = 100 * town.vacant / town.dwellings`,
 };
 
-/** How a figure is written in each language: `12,3 %` in Spanish, `12.3%` in English. */
-export function formats(locale: Locale) {
-  const tag = locale === "es" ? "es-ES" : "en-GB";
-  const space = locale === "es" ? "\u00a0" : "";
-  return {
-    pct: (n: number) =>
-      `${n.toLocaleString(tag, { maximumFractionDigits: 1 })}${space}%`,
-    whole: (n: number) => Math.round(n).toLocaleString(tag),
-    one: (n: number) =>
-      n.toLocaleString(tag, {
-        maximumFractionDigits: 1,
-        minimumFractionDigits: 1,
-      }),
-  };
-}
-
 export interface HousingSources {
   census: Source;
   tenure: Source;
@@ -190,82 +173,6 @@ export interface HousingCopy {
     recorded: string;
     gave: { title: string; lead: string; items: ReactNode[] };
   };
-}
-
-function Step({
-  n,
-  kicker,
-  quote,
-  title,
-  children,
-}: {
-  n?: number;
-  kicker: string;
-  /** What the step answers, said before its title does. */
-  quote?: string;
-  title: ReactNode;
-  children: ReactNode;
-}) {
-  // The title is inside the step's provider too: a headline quotes figures, and a figure is a query.
-  return (
-    <StoryStep>
-      <section className="flex flex-col gap-4 border-t pt-10" data-step={n}>
-        <p className="text-primary text-sm font-medium tracking-wide uppercase">
-          {n !== undefined && <>{n} · </>}
-          {kicker}
-        </p>
-        {quote && (
-          <p className="font-display text-muted-foreground text-xl italic">
-            {quote}
-          </p>
-        )}
-        <h2 className="font-display text-3xl tracking-tight text-balance md:text-4xl">
-          {title}
-        </h2>
-        {children}
-      </section>
-    </StoryStep>
-  );
-}
-
-/** The step's lead paragraph. */
-export function Lead({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-muted-foreground max-w-2xl text-lg leading-relaxed">
-      {children}
-    </p>
-  );
-}
-
-/** A figure set large inside a headline: the number is the claim, so it is the query's too. */
-export function Big(props: Omit<Parameters<typeof Read>[0], "className">) {
-  return <Read className="text-primary" {...props} />;
-}
-
-function Figure({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <StatRoot className="bg-card rounded-box border p-4">
-      <StatLabel>{label}</StatLabel>
-      {children}
-    </StatRoot>
-  );
-}
-
-const asset = (path: string) =>
-  `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${path}`;
-
-/** A program the graph was built from, folded under the video as the steps fold their asks. */
-function Program({ label, source }: { label: string; source: string }) {
-  return (
-    <details className="text-xs">
-      <summary className="text-muted-foreground hover:text-foreground cursor-pointer select-none">
-        {label}
-      </summary>
-      <pre className="bg-muted text-foreground mt-2 overflow-x-auto rounded-md p-3 text-[11px] leading-snug">
-        {source}
-      </pre>
-    </details>
-  );
 }
 
 export function HousingStory({
@@ -333,7 +240,12 @@ export function HousingStory({
               <ChartStat format={pct} relation={TOWNS} value={share("town")} />
             </Figure>
           </div>
-          <HousingGraph />
+          {/* Drawn as a map: x and y are the vertices' own longitude and latitude, the IGN's point
+              for each capital, so the data place the points and nothing simulates. A province sits
+              on its capital and its edges reach its towns; the few towns the IGN marks no capital
+              for have no position, and the legend and the counts say so. Size is the empty homes,
+              so a town with many stands out. */}
+          <StoryGraph r="vacant" title="name" x="longitude" y="latitude" />
           <SourceNote
             ask={ASKS.graph}
             note={copy.myth.note}

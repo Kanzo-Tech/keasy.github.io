@@ -1,0 +1,21 @@
+---
+import { Background } from '@/components/background';
+import { AffordabilityStoryEs } from '@/components/stories/affordability.es';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+
+const title = '¿Cuántos años de sueldo cuesta una casa?';
+const description =
+  'Una historia de datos sobre el precio de la vivienda frente al salario en España, con las tablas del Ministerio de Vivienda y del INE cruzadas en un grafo, calculada en tu navegador.';
+---
+
+<DefaultLayout title={`${title} | Keasy`} description={description} path="/stories/affordability/">
+  <Background>
+    <article class="container max-w-4xl py-28 lg:pt-44 lg:pb-32">
+      <p class="text-muted-foreground text-sm">Historia de datos · Vivienda</p>
+      <h1 class="text-muted-foreground mt-4 max-w-2xl text-xl leading-snug text-balance">{title}</h1>
+      <div class="mt-10">
+        <AffordabilityStoryEs client:only="react" />
+      </div>
+    </article>
+  </Background>
+</DefaultLayout>

@@ -2,7 +2,6 @@ import { count, sum } from "@kanzo-tech/mosaic";
 
 import {
   BIG_CITIES,
-  Big,
   HousingStory,
   ONE_CITY,
   ONE_PROVINCE,
@@ -13,12 +12,12 @@ import {
   RICHEST,
   TENURE_TOWNS,
   TOWNS,
-  formats,
   perHundredRenting,
   perTouristFlat,
   share,
   type HousingCopy,
 } from "./housing";
+import { Big, formats } from "./story-parts";
 import { Read } from "./story-read";
 
 // The housing story in Spanish: the same story as housing.en.tsx, figure for figure. Every figure in

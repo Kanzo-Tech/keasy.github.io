@@ -29,8 +29,18 @@ export default defineConfig({
     // In development Vite pre-bundles dependencies into node_modules/.vite/deps, which moves
     // @kanzo-tech/mosaic away from the worker/ folder its `new URL("../worker/…", import.meta.url)`
     // names. Served from its own folder, the URL resolves as it does in the build.
+    //
+    // Mosaic's own packages are left out with it. Pre-bundled for the charts but served raw to
+    // @kanzo-tech/mosaic, @uwdata/mosaic-sql would load twice, and a query built by one copy is a
+    // node the other does not know: the timeline's query threw "Node is null or undefined" and the
+    // band stayed empty in `astro dev`. The build bundles one copy, so it never showed there.
     optimizeDeps: {
-      exclude: ["@kanzo-tech/mosaic", "@duckdb/duckdb-wasm"],
+      exclude: [
+        "@kanzo-tech/mosaic",
+        "@duckdb/duckdb-wasm",
+        "@uwdata/mosaic-core",
+        "@uwdata/mosaic-sql",
+      ],
     },
   },
 });
