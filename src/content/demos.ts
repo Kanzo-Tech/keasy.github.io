@@ -56,13 +56,12 @@ export const DEMOS: Demo[] = [
     category: "Analytics",
     description:
       "Brush one chart and every other chart, and the graph, follows. Then ask about what is left, and the answer is a chart read from the data.",
-    // TIMES: from e2e/demos/out/bikes-explore-<theme>.chapters.json, to be filled in.
     steps: [
       { text: "Three charts over the same 2,393 stations", start: 0 },
-      { text: "Brush the stations where 4 in 5 rides are electric", start: 5 },
-      { text: "Click 2020: both filters at once", start: 11 },
-      { text: "The same stations, on the map", start: 17 },
-      { text: "Ask about them: the top 5 by trips", start: 23 },
+      { text: "Brush the stations where 4 in 5 rides are electric", start: 4.9 },
+      { text: "Click 2020: both filters at once", start: 13.5 },
+      { text: "The same stations, on the map", start: 18.9 },
+      { text: "Ask about them: the top 5 by trips", start: 24.1 },
     ],
     ...files("explore"),
   },
