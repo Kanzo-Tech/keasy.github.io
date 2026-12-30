@@ -18,7 +18,7 @@ export const DEFAULT_LOCALE: Locale = "en";
 const en = {
   "nav.product": "Product",
   "nav.demos": "See it in action",
-  "nav.demos.about": "Six short demos, from a timeline to your own rules",
+  "nav.demos.about": "Three short demos over New York’s bike share",
   "nav.how": "How it works",
   "nav.how.about": "Connect, explore, ask, check and share",
   "nav.sectors": "Sectors",
@@ -51,8 +51,7 @@ const en = {
 const es: Record<keyof typeof en, string> = {
   "nav.product": "Producto",
   "nav.demos": "Míralo en acción",
-  "nav.demos.about":
-    "Seis demos cortas, de una línea de tiempo a tus propias reglas",
+  "nav.demos.about": "Tres demos cortas sobre las bicis de Nueva York",
   "nav.how": "Cómo funciona",
   "nav.how.about": "Conecta, explora, pregunta, comprueba y comparte",
   "nav.sectors": "Sectores",
